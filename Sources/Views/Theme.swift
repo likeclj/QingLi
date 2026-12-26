@@ -87,6 +87,85 @@ extension Color {
         }
         return UIColor(red: 0xEA / 255.0, green: 0xE2 / 255.0, blue: 0xD6 / 255.0, alpha: 1)
     })
+
+    // MARK: - 月历（v1.3.0 全屏苹果风）
+
+    /// 月历整屏底色：浅色纯白 #FFFFFF，深色纯黑 #000000
+    static let monthBackground = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor.black : UIColor.white
+    })
+
+    /// 月历细线：星期栏下方与周与周之间的 0.5pt 发丝线
+    static let monthHairline = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor.white.withAlphaComponent(0.14)
+        }
+        return UIColor(red: 0xD1 / 255.0, green: 0xD1 / 255.0, blue: 0xD6 / 255.0, alpha: 1)
+    })
+
+    /// 月历周末日号（周六 / 周日）：柔和灰 #8E8E93
+    static let monthWeekendText = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor.white.withAlphaComponent(0.52)
+        }
+        return UIColor(red: 0x8E / 255.0, green: 0x8E / 255.0, blue: 0x93 / 255.0, alpha: 1)
+    })
+
+    /// 月历胶囊：法定放假日（浅 #FFE4E1 / 深 #4A2220，字 浅 #D9483B / 深 #F57B6F）
+    static let tagOffDayBackground = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0x4A / 255.0, green: 0x22 / 255.0, blue: 0x20 / 255.0, alpha: 1)
+        }
+        return UIColor(red: 0xFF / 255.0, green: 0xE4 / 255.0, blue: 0xE1 / 255.0, alpha: 1)
+    })
+    static let tagOffDayText = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0xF5 / 255.0, green: 0x7B / 255.0, blue: 0x6F / 255.0, alpha: 1)
+        }
+        return UIColor(red: 0xD9 / 255.0, green: 0x48 / 255.0, blue: 0x3B / 255.0, alpha: 1)
+    })
+
+    /// 月历胶囊：调休上班（浅 #E1ECF5 / 深 #1E3245，字 浅 #3B6E9C / 深 #7FB4E6）
+    static let tagMakeupBackground = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0x1E / 255.0, green: 0x32 / 255.0, blue: 0x45 / 255.0, alpha: 1)
+        }
+        return UIColor(red: 0xE1 / 255.0, green: 0xEC / 255.0, blue: 0xF5 / 255.0, alpha: 1)
+    })
+    static let tagMakeupText = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0x7F / 255.0, green: 0xB4 / 255.0, blue: 0xE6 / 255.0, alpha: 1)
+        }
+        return UIColor(red: 0x3B / 255.0, green: 0x6E / 255.0, blue: 0x9C / 255.0, alpha: 1)
+    })
+
+    /// 月历胶囊：二十四节气（浅 #FCE8EC / 深 #44252B，字 浅 #C94A61 / 深 #F28A9C）
+    static let tagSolarTermBackground = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0x44 / 255.0, green: 0x25 / 255.0, blue: 0x2B / 255.0, alpha: 1)
+        }
+        return UIColor(red: 0xFC / 255.0, green: 0xE8 / 255.0, blue: 0xEC / 255.0, alpha: 1)
+    })
+    static let tagSolarTermText = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0xF2 / 255.0, green: 0x8A / 255.0, blue: 0x9C / 255.0, alpha: 1)
+        }
+        return UIColor(red: 0xC9 / 255.0, green: 0x4A / 255.0, blue: 0x61 / 255.0, alpha: 1)
+    })
+
+    /// 月历胶囊：传统 / 常见节日（浅 #EFE5FA / 深 #342847，字 浅 #7B4BB7 / 深 #C4A0F2）
+    static let tagFestivalBackground = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0x34 / 255.0, green: 0x28 / 255.0, blue: 0x47 / 255.0, alpha: 1)
+        }
+        return UIColor(red: 0xEF / 255.0, green: 0xE5 / 255.0, blue: 0xFA / 255.0, alpha: 1)
+    })
+    static let tagFestivalText = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0xC4 / 255.0, green: 0xA0 / 255.0, blue: 0xF2 / 255.0, alpha: 1)
+        }
+        return UIColor(red: 0x7B / 255.0, green: 0x4B / 255.0, blue: 0xB7 / 255.0, alpha: 1)
+    })
 }
 
 enum DateFormatText {

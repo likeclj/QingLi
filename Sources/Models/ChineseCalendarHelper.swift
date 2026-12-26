@@ -30,6 +30,24 @@ struct DayLabel: Equatable {
     let isFestival: Bool
 }
 
+/// 月历日期格下方纯文字胶囊的类别（决定配色）
+enum DayTagKind: Equatable {
+    /// 法定放假日（珊瑚红）
+    case holidayOff
+    /// 调休上班日（石板蓝）
+    case makeup
+    /// 二十四节气（玫瑰粉）
+    case solarTerm
+    /// 传统 / 常见节日（淡紫）
+    case festival
+}
+
+/// 月历日期格下方的一枚纯文字标签
+struct DayTag: Equatable {
+    let text: String
+    let kind: DayTagKind
+}
+
 /// 农历、传统节日、2027 年法定节假日 / 调休的全部计算
 enum ChineseCalendarHelper {
 
@@ -264,6 +282,201 @@ enum ChineseCalendarHelper {
             return DayLabel(text: lunar.monthName, isFestival: false)
         }
         return DayLabel(text: lunar.dayName, isFestival: false)
+    }
+
+    // MARK: - 二十四节气（低精度天文公式，按日期精确到天）
+
+    private struct SolarTermDefinition {
+        let name: String
+        /// 太阳视黄经（度）：春分 0°、夏至 90°、秋分 180°、冬至 270°
+        let longitude: Double
+        /// 大致所在公历月 / 日（牛顿迭代的初始猜测）
+        let month: Int
+        let approxDay: Int
+    }
+
+    private static let solarTermDefinitions: [SolarTermDefinition] = [
+        SolarTermDefinition(name: "小寒", longitude: 285, month: 1, approxDay: 6),
+        SolarTermDefinition(name: "大寒", longitude: 300, month: 1, approxDay: 20),
+        SolarTermDefinition(name: "立春", longitude: 315, month: 2, approxDay: 5),
+        SolarTermDefinition(name: "雨水", longitude: 330, month: 2, approxDay: 19),
+        SolarTermDefinition(name: "惊蛰", longitude: 345, month: 3, approxDay: 6),
+        SolarTermDefinition(name: "春分", longitude: 0, month: 3, approxDay: 21),
+        SolarTermDefinition(name: "清明", longitude: 15, month: 4, approxDay: 5),
+        SolarTermDefinition(name: "谷雨", longitude: 30, month: 4, approxDay: 20),
+        SolarTermDefinition(name: "立夏", longitude: 45, month: 5, approxDay: 6),
+        SolarTermDefinition(name: "小满", longitude: 60, month: 5, approxDay: 21),
+        SolarTermDefinition(name: "芒种", longitude: 75, month: 6, approxDay: 6),
+        SolarTermDefinition(name: "夏至", longitude: 90, month: 6, approxDay: 21),
+        SolarTermDefinition(name: "小暑", longitude: 105, month: 7, approxDay: 7),
+        SolarTermDefinition(name: "大暑", longitude: 120, month: 7, approxDay: 23),
+        SolarTermDefinition(name: "立秋", longitude: 135, month: 8, approxDay: 8),
+        SolarTermDefinition(name: "处暑", longitude: 150, month: 8, approxDay: 23),
+        SolarTermDefinition(name: "白露", longitude: 165, month: 9, approxDay: 8),
+        SolarTermDefinition(name: "秋分", longitude: 180, month: 9, approxDay: 23),
+        SolarTermDefinition(name: "寒露", longitude: 195, month: 10, approxDay: 8),
+        SolarTermDefinition(name: "霜降", longitude: 210, month: 10, approxDay: 23),
+        SolarTermDefinition(name: "立冬", longitude: 225, month: 11, approxDay: 7),
+        SolarTermDefinition(name: "小雪", longitude: 240, month: 11, approxDay: 22),
+        SolarTermDefinition(name: "大雪", longitude: 255, month: 12, approxDay: 7),
+        SolarTermDefinition(name: "冬至", longitude: 270, month: 12, approxDay: 22)
+    ]
+
+    /// 公历日期 → 儒略日（UT 近似，忽略 TT-UT 约 70 秒，对日期无影响）
+    private static func julianDay(from date: Date) -> Double {
+        date.timeIntervalSince1970 / 86400.0 + 2440587.5
+    }
+
+    private static func date(fromJulianDay jd: Double) -> Date {
+        Date(timeIntervalSince1970: (jd - 2440587.5) * 86400.0)
+    }
+
+    /// 太阳视黄经（度），Meeus 低精度公式，误差约 0.01°（对应节气时刻约 ±15 分钟）
+    private static func apparentSolarLongitude(julianDay jd: Double) -> Double {
+        let t = (jd - 2451545.0) / 36525.0
+        let meanLongitude = 280.46646 + 36000.76983 * t + 0.0003032 * t * t
+        let meanAnomaly = 357.52911 + 35999.05029 * t - 0.0001537 * t * t
+        let m = meanAnomaly * .pi / 180.0
+        let equationOfCenter = (1.914602 - 0.004817 * t - 0.000014 * t * t) * sin(m)
+            + (0.019993 - 0.000101 * t) * sin(2 * m)
+            + 0.000289 * sin(3 * m)
+        let trueLongitude = meanLongitude + equationOfCenter
+        let omega = (125.04 - 1934.136 * t) * .pi / 180.0
+        let apparent = trueLongitude - 0.00569 - 0.00478 * sin(omega)
+        let normalized = apparent.truncatingRemainder(dividingBy: 360.0)
+        return normalized < 0 ? normalized + 360.0 : normalized
+    }
+
+    /// 牛顿迭代求太阳视黄经等于 target 的时刻（一年内该黄经只出现一次）
+    private static func solarTermInstant(_ term: SolarTermDefinition, year: Int) -> Date? {
+        let comps = DateComponents(year: year, month: term.month, day: term.approxDay, hour: 12)
+        guard let guess = gregorian.date(from: comps) else { return nil }
+        var jd = julianDay(from: guess)
+        for _ in 0..<10 {
+            let lambda = apparentSolarLongitude(julianDay: jd)
+            var diff = term.longitude - lambda
+            if diff > 180 { diff -= 360 }
+            if diff < -180 { diff += 360 }
+            if abs(diff) < 0.0001 { break }
+            // 太阳平均每天走约 0.9856°
+            jd += diff / 0.98564736
+        }
+        return date(fromJulianDay: jd)
+    }
+
+    /// 每年 24 节气的 "月-日" → 名称缓存
+    private static var solarTermYearCache: [Int: [String: String]] = [:]
+    private static let solarTermCacheLock = NSLock()
+
+    /// 某天的二十四节气名称（如「大雪」「冬至」），不是节气日返回 nil
+    static func solarTermName(for date: Date) -> String? {
+        let comps = gregorian.dateComponents([.year, .month, .day], from: date)
+        guard let year = comps.year, let month = comps.month, let day = comps.day else { return nil }
+        let key = "\(month)-\(day)"
+        solarTermCacheLock.lock()
+        defer { solarTermCacheLock.unlock() }
+        if let cached = solarTermYearCache[year] {
+            return cached[key]
+        }
+        var map: [String: String] = [:]
+        for term in solarTermDefinitions {
+            guard let instant = solarTermInstant(term, year: year) else { continue }
+            let c = gregorian.dateComponents([.month, .day], from: instant)
+            if let m = c.month, let d = c.day {
+                map["\(m)-\(d)"] = term.name
+            }
+        }
+        solarTermYearCache[year] = map
+        return map[key]
+    }
+
+    // MARK: - 常见公历节日（含母亲节 / 父亲节）
+
+    /// 常见公历节日名称
+    static func commonFestival(for date: Date) -> String? {
+        let comps = gregorian.dateComponents([.month, .day, .weekday], from: date)
+        let month = comps.month ?? 0
+        let day = comps.day ?? 0
+        let weekday = comps.weekday ?? 1
+        switch (month, day) {
+        case (1, 1): return "元旦"
+        case (2, 14): return "情人节"
+        case (3, 8): return "妇女节"
+        case (3, 12): return "植树节"
+        case (4, 1): return "愚人节"
+        case (5, 1): return "劳动节"
+        case (5, 4): return "青年节"
+        case (6, 1): return "儿童节"
+        case (9, 10): return "教师节"
+        case (10, 1): return "国庆节"
+        case (10, 31): return "万圣夜"
+        case (12, 24): return "平安夜"
+        case (12, 25): return "圣诞节"
+        default: break
+        }
+        // 母亲节：5 月第二个星期日（8–14 日）；父亲节：6 月第三个星期日（15–21 日）
+        if month == 5, weekday == 1, (8...14).contains(day) { return "母亲节" }
+        if month == 6, weekday == 1, (15...21).contains(day) { return "父亲节" }
+        return nil
+    }
+
+    /// 传统 / 常见节日（标签用名：元宵→元宵节、重阳→重阳节），当天没有则 nil
+    static func festivalTagName(for date: Date) -> String? {
+        if let lunar = lunarFestival(for: date) {
+            switch lunar {
+            case "元宵": return "元宵节"
+            case "重阳": return "重阳节"
+            default: return lunar
+            }
+        }
+        return commonFestival(for: date)
+    }
+
+    // MARK: - 月历格子标签（法定假期 / 调休 → 节气 → 节日，去重、限数）
+
+    /// 假期全名 → 格子里的简称（元旦 / 春节 / 清明 / 劳动 / 端午 / 中秋 / 国庆）
+    static func shortHolidayName(_ name: String) -> String {
+        switch name {
+        case "劳动节": return "劳动"
+        case "清明节": return "清明"
+        case "端午节": return "端午"
+        case "中秋节": return "中秋"
+        case "国庆节": return "国庆"
+        default: return name
+        }
+    }
+
+    /// 是不是这个假期第一个放假日（首日显示节日简称，其余放假日显示「休」）
+    static func isFirstOffDay(of holiday: HolidayInfo, on date: Date) -> Bool {
+        guard let yesterday = gregorian.date(byAdding: .day, value: -1, to: date) else { return true }
+        let previous = holidayInfo(for: yesterday)
+        return !(previous?.isOffDay == true && previous?.name == holiday.name)
+    }
+
+    /// 某天日期格下方要显示的标签：法定放假 / 调休 → 二十四节气 → 传统与常见节日；
+    /// 同名标签去重（如元旦、清明、端午既放假又是节日/节气，只留一枚），最多 maxCount 枚。
+    static func dayTags(for date: Date, maxCount: Int = 3) -> [DayTag] {
+        var tags: [DayTag] = []
+        var seen = Set<String>()
+        func append(_ text: String, _ kind: DayTagKind) {
+            guard !text.isEmpty, !seen.contains(text), tags.count < maxCount else { return }
+            seen.insert(text)
+            tags.append(DayTag(text: text, kind: kind))
+        }
+        if let holiday = holidayInfo(for: date) {
+            if holiday.isOffDay {
+                append(isFirstOffDay(of: holiday, on: date) ? shortHolidayName(holiday.name) : "休", .holidayOff)
+            } else {
+                append("班", .makeup)
+            }
+        }
+        if let term = solarTermName(for: date) {
+            append(term, .solarTerm)
+        }
+        if let festival = festivalTagName(for: date) {
+            append(festival, .festival)
+        }
+        return tags
     }
 
     // MARK: - Date key helpers（"yyyy-MM-dd"，按本地时区）
