@@ -1,0 +1,105 @@
+# 清历 · QingLiCalendar
+
+极简、专注、零权限的原生 SwiftUI 中国日历 App。只做一件事：把日历看清楚。
+
+- **纯原生 SwiftUI**，零第三方依赖，零网络请求，零权限申请（不申请通知、定位、通讯录等任何权限，也不收集任何数据）
+- **月视图**：左右滑动或 `‹` `›` 切换月份，`今天` 一键回到当日，点顶栏年月可快速选择任意年月
+- **农历**：基于 Foundation 原生 `Calendar(identifier: .chinese)`（自动处理闰月），初一显示月名，其余显示农历日
+- **传统节日**：春节、元宵、端午、七夕、中元、中秋、重阳、腊八、除夕
+- **2027 年法定节假日 / 调休**：`休`（珊瑚红徽标）与 `班`（灰蓝徽标）直接标在月视图对应日期上
+- **选中日详情卡**：公历日期 + 星期 + 完整农历（如「农历丙午年冬月十八 · 马年」）+ 假期/调休说明 + 节日标签
+- **2027 年假期一览**：放假天数、日期区间、调休上班日、距今天数倒计时；点一行直接跳到该假期
+- 支持浅色 / 深色模式、iPhone 与 iPad
+
+## 2027 年法定节假日数据
+
+数据来源：国务院办公厅关于 2027 年部分节假日安排的通知（国办发明电〔2026〕10 号，2026-11-05 发布），与 `likeclj/Other` 仓库 `moyu-calendar-qx.js` 中已核对的数据一致。全部集中在 `Sources/Models/ChineseCalendarHelper.swift`：
+
+| 假期 | 放假日期 | 天数 | 调休上班 |
+| --- | --- | --- | --- |
+| 元旦 | 1月1日 – 1月3日 | 3 天 | — |
+| 春节 | 2月5日（除夕）– 2月13日 | 9 天 | 1月31日、2月14日 |
+| 清明 | 4月3日 – 4月5日 | 3 天 | — |
+| 劳动节 | 5月1日 – 5月5日 | 5 天 | 5月8日 |
+| 端午 | 6月9日 | 1 天 | — |
+| 中秋 | 9月15日 | 1 天 | — |
+| 国庆 | 10月1日 – 10月7日 | 7 天 | 9月26日、10月9日 |
+
+> 2028 年的放假安排通常要到 2027 年 11 月左右公布，届时在 `holidayPeriods` 里追加即可。
+
+## 云端打包未签名 IPA
+
+仓库内置 GitHub Actions 工作流 `.github/workflows/build-ipa.yml`：
+
+1. 运行环境 `macos-latest`，用 `brew install xcodegen` 安装 XcodeGen
+2. `xcodegen generate` 由 `project.yml` 生成 `QingLiCalendar.xcodeproj`
+3. `xcodebuild` 以 `iphoneos` SDK、Release 配置构建，关闭签名：
+   `CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""`
+4. 把 `QingLiCalendar.app` 放进 `Payload/` 并压缩为 `QingLiCalendar-unsigned.ipa`
+5. 上传为 Actions artifact `QingLiCalendar-unsigned-ipa`（保留 30 天）
+
+触发方式：推送到 `main`，或在 Actions 页面手动 `Run workflow`。
+
+下载产物：
+
+```bash
+gh run download -R likeclj/QingLiCalendar -n QingLiCalendar-unsigned-ipa -D downloads
+```
+
+## 安装未签名 IPA
+
+产物是**未签名**的 `.ipa`（没有开发者证书签名），不能直接「双击安装」，需要下面任一方式：
+
+### 1. TrollStore（推荐，无需 Apple ID）
+
+适用于支持 TrollStore 的系统版本（如 iOS 14.0–16.6.1、17.0 等，以 TrollStore 官网兼容列表为准）：
+
+1. 先把 `QingLiCalendar-unsigned.ipa` 传到手机（AirDrop、文件 App、Safari 下载等）
+2. 用 TrollStore 打开：`TrollStore → + → 选择 ipa`，或直接在「文件」中分享到 TrollStore
+3. 安装后为一个永不过期的正式 App（TrollStore 使用系统级权限安装，不需要重签）
+
+### 2. AltStore / SideStore / Sideloadly（用你自己的 Apple ID 重签）
+
+这类工具会自动用你的 Apple ID 对未签名 IPA 重新签名后安装（免费账号有效期 7 天，到期需刷新）：
+
+- **AltStore**（需要电脑装 AltServer，同一 Wi-Fi 下刷新）：AltStore 的 `My Apps → +` 选择 ipa
+- **SideStore**（免电脑安装 AltStore 同类工具，需配合 WireGuard / StosVPN）
+- **Sideloadly**（Windows / macOS 桌面工具）：把 ipa 拖进去，填 Apple ID，点 Start 安装
+- 也可以直接用 Xcode：`File → Open` 不行，需要自签证书；更简单的是在电脑上 `xcodebuild` 时设置 `DEVELOPMENT_TEAM` 用自己账号重签
+
+> 免费 Apple ID 签名有效期 7 天、最多同时 3 个自签 App；付费开发者账号 1 年。
+
+## 项目结构
+
+```
+QingLiCalendar/
+├── project.yml                          # XcodeGen 工程描述（iOS 16.0，Swift 5）
+├── .github/workflows/build-ipa.yml      # macOS 云端打包未签名 IPA
+├── Sources/
+│   ├── QingLiCalendarApp.swift          # @main 入口
+│   ├── Models/
+│   │   ├── CalendarModels.swift         # HolidayInfo / HolidayPeriod / Calendar 扩展
+│   │   └── ChineseCalendarHelper.swift  # 农历、传统节日、2027 法定节假日/调休
+│   └── Views/
+│       ├── Theme.swift                  # 配色（品牌珊瑚红 #D9483B 等）与日期格式
+│       ├── ContentView.swift            # 顶栏 + 月视图 + 选中日详情卡 + 假期一览
+│       ├── DayCell.swift                # 日期格子（公历日 / 农历 / 休 · 班 徽标）
+│       ├── MonthPickerSheet.swift       # 年月选择弹层
+│       └── HolidayListView.swift        # 2027 假期列表与倒计时
+├── Assets.xcassets/
+│   ├── AppIcon.appiconset/              # 1024×1024 单尺寸 App 图标
+│   └── AccentColor.colorset/            # 珊瑚红 #D9483B（深色模式更亮一档）
+└── tools/make_icon.py                   # 用 Pillow 生成 App 图标
+```
+
+## 本地构建（macOS，可选）
+
+```bash
+brew install xcodegen
+xcodegen generate
+xcodebuild -project QingLiCalendar.xcodeproj -scheme QingLiCalendar \
+  -configuration Release -sdk iphoneos -derivedDataPath build \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+```
+
+Bundle ID：`com.likeclj.qinglicalendar` · 显示名称：清历 · 版本 1.0.0 (1) · 最低系统 iOS 16.0

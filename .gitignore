@@ -1,0 +1,19 @@
+# XcodeGen generated project
+*.xcodeproj
+
+# Build products
+build/
+DerivedData/
+Payload/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# macOS
+.DS_Store
+xcuserdata/
+*.xcuserstate
+
+# Swift Package Manager
+.swiftpm/
+.build/
