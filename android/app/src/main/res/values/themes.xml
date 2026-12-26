@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 启动窗口主题：暖米纸底，无 ActionBar；状态栏 / 导航栏透明，由 Compose 侧 edge-to-edge 处理 -->
+    <style name="Theme.QingLi" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/warm_paper</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

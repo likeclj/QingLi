@@ -1,0 +1,19 @@
+# Gradle / Android 构建产物
+.gradle/
+.kotlin/
+build/
+**/build/
+local.properties
+captures/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+
+# 签名文件（本工程发布包用 debug 证书签名，不提交任何私钥）
+*.jks
+*.keystore

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 暖米纸底色（与 iOS 清历 #FAF7F2 一致） -->
+    <color name="warm_paper">#FAF7F2</color>
+    <!-- 自适应图标背景：取自 AppIcon-1024.png 的暖米纸底色，与前景无缝衔接 -->
+    <color name="ic_launcher_background">#F9F6F0</color>
+</resources>
