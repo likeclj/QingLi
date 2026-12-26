@@ -86,30 +86,20 @@ struct ContentView: View {
         .background(Color.monthBackground.ignoresSafeArea())
     }
 
-    // MARK: - Top bar（v1.3.3 单行顶栏：左「今日」· 中「十二月 ⌄」· 右「2026年」）
+    // MARK: - Top bar（v1.3.3 单行顶栏：左「今日」胶囊 · 中「十二月」（纯文字，随手势自动变化）· 右「2026年」（点按选年月））
 
     private var topBar: some View {
         ZStack {
-            // 中间：本月份（绝对居中，点按选年月）
-            Button {
-                showingMonthPicker = true
-            } label: {
-                HStack(alignment: .center, spacing: 5) {
-                    Text(bigMonthTitle)
-                        .font(.system(size: 26, weight: .bold))
-                        .foregroundColor(.primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(.secondary.opacity(0.5))
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(PlainButtonStyle())
-            .accessibilityLabel("选择年月，当前 \(displayedYear)年\(bigMonthTitle)")
+            // 中间：本月份（绝对居中；纯展示文字，不响应点按，随左右滑动翻月自动变化）
+            Text(bigMonthTitle)
+                .font(.system(size: 26, weight: .bold))
+                .foregroundColor(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .allowsHitTesting(false)
+                .accessibilityLabel("当前月份 \(bigMonthTitle)")
 
-            // 左右两侧：左「今日」胶囊 · 右「2026年」
+            // 左右两侧：左「今日」胶囊 · 右「2026年」（点按打开年月选择）
             HStack {
                 Button {
                     switchTab(to: .today)
