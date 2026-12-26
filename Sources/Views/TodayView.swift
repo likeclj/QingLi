@@ -1,7 +1,8 @@
 import SwiftUI
 import Combine
 
-/// 今日首页：打开 App 第一眼就看到超大字号当日日期、农历，以及下一个法定假期倒计时。
+/// 今日首页：打开 App 第一眼就看到上方的一言、超大字号当日日期、农历、
+/// 每日宜忌，以及下一个法定假期倒计时。
 /// 暖米纸感 + 东方极简，浅色 / 深色自适应；纯只读，不申请任何权限。
 struct TodayView: View {
     /// 右上角「月历」快捷入口
@@ -11,34 +12,56 @@ struct TodayView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var now: Date = Date()
+    @State private var quote: HitokotoQuote?
+    @State private var quoteRequestID: Int = 0
 
     private let calendar = Calendar.current
     private let weekdayNames = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"]
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-                .padding(.horizontal, 22)
-                .padding(.top, 10)
+        GeometryReader { proxy in
+            let compact = proxy.size.height < 700
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 0) {
+                    header
+                        .padding(.horizontal, 22)
+                        .padding(.top, compact ? 6 : 10)
 
-            Spacer(minLength: 12)
+                    Spacer(minLength: compact ? 8 : 16)
 
-            hero
-                .padding(.horizontal, 20)
+                    quoteBlock(compact: compact)
+                        .padding(.horizontal, 26)
 
-            Spacer(minLength: 16)
+                    Spacer(minLength: compact ? 8 : 16)
 
-            nextHolidayCard
-                .padding(.horizontal, 20)
-                .padding(.bottom, 96)
+                    hero(compact: compact)
+                        .padding(.horizontal, 20)
+
+                    almanacCard(compact: compact)
+                        .padding(.horizontal, 20)
+                        .padding(.top, compact ? 8 : 12)
+
+                    nextHolidayCard
+                        .padding(.horizontal, 20)
+                        .padding(.top, compact ? 10 : 14)
+                        .padding(.bottom, compact ? 84 : 96)
+                }
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .top)
+            }
+            .background(Color.todayBackground.ignoresSafeArea())
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Color.todayBackground.ignoresSafeArea())
-        .onAppear { now = Date() }
+        .onAppear {
+            now = Date()
+            if quote == nil {
+                quote = HitokotoService.nextFallbackQuote()
+            }
+            loadQuote(rotateFallbackOnFailure: false)
+        }
         .onChange(of: scenePhase) { phase in
             if phase == .active {
-                // 回到前台时刷新，确保始终显示真正的「今天」
+                // 回到前台时刷新日期与一言：确保始终显示真正的「今天」，且每次都是新的一句
                 now = Date()
+                loadQuote(rotateFallbackOnFailure: quote?.isFallback == true)
             }
         }
     }
@@ -74,9 +97,47 @@ struct TodayView: View {
         }
     }
 
+    // MARK: - 上方留白处：一言
+
+    /// 轻点可立即换一句；新句加载时淡入淡出。
+    private func quoteBlock(compact: Bool) -> some View {
+        let displayed = quote ?? HitokotoService.fallbackQuotes[0]
+        return ZStack {
+            Button {
+                loadQuote(rotateFallbackOnFailure: true)
+            } label: {
+                VStack(spacing: compact ? 4 : 5) {
+                    Text(displayed.text)
+                        .font(.system(size: compact ? 13.5 : 15, weight: .regular, design: .serif))
+                        .lineSpacing(compact ? 3 : 5)
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(Color.primary.opacity(0.74))
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.8)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text("— \(displayed.attribution)")
+                        .font(.system(size: compact ? 11 : 11.5, weight: .medium))
+                        .foregroundColor(.secondary.opacity(0.85))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
+                }
+                .padding(.horizontal, 4)
+                .frame(maxWidth: .infinity, minHeight: compact ? 52 : 62, alignment: .center)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .id(displayed.signature)
+            .transition(.opacity)
+            .accessibilityLabel("一言：\(displayed.text)，\(displayed.attribution)")
+            .accessibilityHint("轻点换一句")
+        }
+        .animation(.easeInOut(duration: 0.45), value: displayed.signature)
+    }
+
     // MARK: - 主视觉：超大日号 + 星期徽标 + 农历
 
-    private var hero: some View {
+    private func hero(compact: Bool) -> some View {
         let comps = calendar.dateComponents([.year, .month, .day, .weekday], from: now)
         let dayNumber = comps.day ?? 1
         let weekday = comps.weekday ?? 1
@@ -98,7 +159,7 @@ struct TodayView: View {
                 .padding(.leading, 5)
 
             Text("\(dayNumber)")
-                .font(.system(size: 152, weight: .bold, design: .rounded))
+                .font(.system(size: compact ? 112 : 134, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundColor(.primary)
                 .lineLimit(1)
@@ -108,7 +169,7 @@ struct TodayView: View {
 
             HStack(alignment: .center, spacing: 10) {
                 Text(weekdayName)
-                    .font(.system(size: 32, weight: .bold, design: .rounded))
+                    .font(.system(size: compact ? 28 : 32, weight: .bold, design: .rounded))
                     .foregroundColor(.primary)
 
                 Text(badge.text)
@@ -121,9 +182,9 @@ struct TodayView: View {
             }
             .padding(.top, -4)
 
-            VStack(spacing: 10) {
+            VStack(spacing: compact ? 7 : 9) {
                 Text("农历 \(lunar.monthName)\(lunar.dayName)")
-                    .font(.system(size: 27, weight: .medium))
+                    .font(.system(size: compact ? 24 : 27, weight: .medium))
                     .foregroundColor(.primary.opacity(0.86))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -154,7 +215,86 @@ struct TodayView: View {
                     }
                 }
             }
-            .padding(.top, 14)
+            .padding(.top, compact ? 8 : 10)
+        }
+    }
+
+    // MARK: - 每日宜忌卡片（丙午马年 与 下一个假期 之间）
+
+    private func almanacCard(compact: Bool) -> some View {
+        let almanac = DailyAlmanacHelper.almanac(for: now)
+        return HStack(spacing: 0) {
+            almanacColumn(title: "宜", items: almanac.suitable, tint: .almanacSuitable, compact: compact)
+
+            Rectangle()
+                .fill(Color.primary.opacity(0.07))
+                .frame(width: 1)
+                .padding(.vertical, compact ? 2 : 3)
+
+            almanacColumn(title: "忌", items: almanac.avoid, tint: .almanacAvoid, compact: compact)
+        }
+        .padding(.vertical, compact ? 10 : 12)
+        .padding(.horizontal, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Color.todayCard)
+                .shadow(color: Color.black.opacity(0.04), radius: 10, x: 0, y: 4)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.todayCardBorder, lineWidth: 1)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "今日宜：\(almanac.suitable.joined(separator: "、"))；忌：\(almanac.avoid.joined(separator: "、"))"
+        )
+    }
+
+    private func almanacColumn(title: String, items: [String], tint: Color, compact: Bool) -> some View {
+        let badgeSize: CGFloat = compact ? 22 : 25
+        return HStack(spacing: compact ? 6 : 8) {
+            Text(title)
+                .font(.system(size: compact ? 12 : 13, weight: .bold))
+                .foregroundColor(tint)
+                .frame(width: badgeSize, height: badgeSize)
+                .background(Circle().fill(tint.opacity(0.14)))
+                .overlay(Circle().stroke(tint.opacity(0.24), lineWidth: 0.5))
+
+            Text(items.joined(separator: " · "))
+                .font(.system(size: compact ? 12.5 : 13.5, weight: .medium))
+                .foregroundColor(.primary.opacity(0.86))
+                .lineLimit(1)
+                .minimumScaleFactor(0.68)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, compact ? 6 : 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: - 一言加载
+
+    /// 拉取新的一言：成功则淡入新句；失败时按需轮换内置兜底句，界面永不为空。
+    private func loadQuote(rotateFallbackOnFailure: Bool) {
+        quoteRequestID += 1
+        let requestID = quoteRequestID
+        let previous = quote
+        Task { @MainActor in
+            let fetched = await HitokotoService.fetchQuote(excluding: previous?.signature)
+            guard requestID == quoteRequestID else { return }
+
+            if let fetched = fetched {
+                withAnimation(.easeInOut(duration: 0.45)) {
+                    quote = fetched
+                }
+                HitokotoService.lastHitokotoUUID = fetched.uuid
+            } else if rotateFallbackOnFailure {
+                let fallback = HitokotoService.nextFallbackQuote(excluding: previous?.signature)
+                withAnimation(.easeInOut(duration: 0.45)) {
+                    quote = fallback
+                }
+            }
         }
     }
 

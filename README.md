@@ -2,7 +2,9 @@
 
 极简、专注、零权限的原生 SwiftUI 中国日历 App。只做一件事：把日历看清楚。
 
-- **纯原生 SwiftUI**，零第三方依赖，零网络请求，零权限申请（不申请通知、定位、通讯录等任何权限，也不收集任何数据）
+- **纯原生 SwiftUI**，零第三方依赖，零权限申请（不申请通知、定位、通讯录等任何权限，也不收集任何数据）
+- **每日一言**：首页上方每天打开都换一句的一言短句（公开接口 `v1.hitokoto.cn`，仅取诗词 / 文学类、≤44 字；HTTPS 直连，不进任何 ATS 例外），轻点可立即换一句；离线或超时自动轮换内置兜底诗句，永不为空
+- **每日宜忌**：首页「丙午马年」下方并排的「宜 / 忌」双列卡片，每天 3 宜 3 忌；纯本地确定性地按公历年月日生成，同一天永远一致且宜忌互不重叠
 - **月视图**：左右滑动或 `‹` `›` 切换月份，`今天` 一键回到当日，点顶栏年月可快速选择任意年月
 - **农历**：基于 Foundation 原生 `Calendar(identifier: .chinese)`（自动处理闰月），初一显示月名，其余显示农历日
 - **传统节日**：春节、元宵、端午、七夕、中元、中秋、重阳、腊八、除夕
@@ -79,10 +81,13 @@ QingLiCalendar/
 │   ├── QingLiCalendarApp.swift          # @main 入口
 │   ├── Models/
 │   │   ├── CalendarModels.swift         # HolidayInfo / HolidayPeriod / Calendar 扩展
-│   │   └── ChineseCalendarHelper.swift  # 农历、传统节日、2027 法定节假日/调休
+│   │   ├── ChineseCalendarHelper.swift  # 农历、传统节日、2027 法定节假日/调休
+│   │   ├── DailyAlmanacHelper.swift     # 每日宜 / 忌（纯本地、按日期确定性生成）
+│   │   └── HitokotoService.swift        # 公开一言 API 客户端 + 内置兜底句
 │   └── Views/
-│       ├── Theme.swift                  # 配色（品牌珊瑚红 #D9483B 等）与日期格式
+│       ├── Theme.swift                  # 配色（品牌珊瑚红 #D9483B、宜玉青 #2E7D5B、忌墨灰 #5C5855 等）与日期格式
 │       ├── ContentView.swift            # 顶栏 + 月视图 + 选中日详情卡 + 假期一览
+│       ├── TodayView.swift              # 今日首页：一言 + 超大日号 + 农历 + 宜忌 + 假期倒计时
 │       ├── DayCell.swift                # 日期格子（公历日 / 农历 / 休 · 班 徽标）
 │       ├── MonthPickerSheet.swift       # 年月选择弹层
 │       └── HolidayListView.swift        # 2027 假期列表与倒计时
@@ -102,4 +107,4 @@ xcodebuild -project QingLiCalendar.xcodeproj -scheme QingLiCalendar \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
 ```
 
-Bundle ID：`com.likeclj.qinglicalendar` · 显示名称：清历 · 版本 1.0.0 (1) · 最低系统 iOS 16.0
+Bundle ID：`com.likeclj.qinglicalendar` · 显示名称：清历 · 版本 1.2.0 (3) · 最低系统 iOS 16.0

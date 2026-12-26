@@ -40,6 +40,22 @@ extension Color {
         return UIColor(red: 0xEA / 255.0, green: 0xE2 / 255.0, blue: 0xD6 / 255.0, alpha: 1)
     })
 
+    /// 今日宜：温润玉青 #2E7D5B（深色模式提亮为 #5CBF93）
+    static let almanacSuitable = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0x5C / 255.0, green: 0xBF / 255.0, blue: 0x93 / 255.0, alpha: 1)
+        }
+        return UIColor(red: 0x2E / 255.0, green: 0x7D / 255.0, blue: 0x5B / 255.0, alpha: 1)
+    })
+
+    /// 今日忌：沉稳墨灰 #5C5855（深色模式提亮为 #B8B2AA）
+    static let almanacAvoid = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0xB8 / 255.0, green: 0xB2 / 255.0, blue: 0xAA / 255.0, alpha: 1)
+        }
+        return UIColor(red: 0x5C / 255.0, green: 0x58 / 255.0, blue: 0x55 / 255.0, alpha: 1)
+    })
+
     /// 底部悬浮切换器底色
     static let tabSwitcherBackground = Color(uiColor: UIColor { traits in
         if traits.userInterfaceStyle == .dark {
