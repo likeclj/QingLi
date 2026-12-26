@@ -454,13 +454,16 @@ enum ChineseCalendarHelper {
     }
 
     /// 某天日期格下方要显示的标签：法定放假 / 调休 → 二十四节气 → 传统与常见节日；
-    /// 同名标签去重（如元旦、清明、端午既放假又是节日/节气，只留一枚），最多 maxCount 枚。
+    /// 与假期同名的标签只留假期那一枚（如「劳动」不再重复「劳动节」、「休」不再配「清明」节气），
+    /// 最多 maxCount 枚。
     static func dayTags(for date: Date, maxCount: Int = 3) -> [DayTag] {
         var tags: [DayTag] = []
         var seen = Set<String>()
+        var holidayNames = Set<String>()
         func append(_ text: String, _ kind: DayTagKind) {
-            guard !text.isEmpty, !seen.contains(text), tags.count < maxCount else { return }
-            seen.insert(text)
+            let key = shortHolidayName(text)
+            guard !text.isEmpty, !holidayNames.contains(key), !seen.contains(key), tags.count < maxCount else { return }
+            seen.insert(key)
             tags.append(DayTag(text: text, kind: kind))
         }
         if let holiday = holidayInfo(for: date) {
@@ -469,6 +472,7 @@ enum ChineseCalendarHelper {
             } else {
                 append("班", .makeup)
             }
+            holidayNames.insert(shortHolidayName(holiday.name))
         }
         if let term = solarTermName(for: date) {
             append(term, .solarTerm)
