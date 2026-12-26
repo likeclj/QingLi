@@ -1,6 +1,32 @@
 import SwiftUI
 
+/// 首页底部悬浮切换器的两个页签
+enum HomeTab: String, CaseIterable, Identifiable {
+    case today
+    case month
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .today: return "今日"
+        case .month: return "月历"
+        }
+    }
+
+    var iconName: String {
+        switch self {
+        case .today: return "sun.max.fill"
+        case .month: return "calendar"
+        }
+    }
+}
+
 struct ContentView: View {
+    /// 打开 App 默认就是「今日」大字首页
+    @State private var selectedTab: HomeTab = .today
+
+    // 月历页签
     @State private var displayedMonth: Date = Calendar.current.startOfMonth(for: Date())
     @State private var selectedDate: Date = Calendar.current.startOfDay(for: Date())
     @State private var showingMonthPicker = false
@@ -10,6 +36,88 @@ struct ContentView: View {
     private let weekdayNames = ["一", "二", "三", "四", "五", "六", "日"]
 
     var body: some View {
+        ZStack(alignment: .bottom) {
+            Group {
+                if selectedTab == .today {
+                    TodayView(
+                        onOpenMonth: { openMonthFromToday() },
+                        onJumpToHoliday: { period in jumpFromToday(period) }
+                    )
+                } else {
+                    monthTab
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            tabSwitcher
+                .padding(.bottom, 10)
+        }
+        .animation(.easeInOut(duration: 0.22), value: selectedTab)
+        .sheet(isPresented: $showingMonthPicker) {
+            MonthPickerSheet(displayedMonth: $displayedMonth, selectedDate: $selectedDate)
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+        }
+    }
+
+    // MARK: - 底部页签切换器
+
+    private var tabSwitcher: some View {
+        HStack(spacing: 4) {
+            ForEach(HomeTab.allCases) { tab in
+                let isSelected = selectedTab == tab
+                Button {
+                    switchTab(to: tab)
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: tab.iconName)
+                            .font(.system(size: 13, weight: .semibold))
+                        Text(tab.title)
+                            .font(.system(size: 14, weight: .semibold))
+                    }
+                    .foregroundColor(isSelected ? .white : .secondary)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 10)
+                    .background(Capsule().fill(isSelected ? Color.brandCoral : Color.clear))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tab.title)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(5)
+        .background(
+            Capsule()
+                .fill(Color.tabSwitcherBackground)
+                .shadow(color: Color.black.opacity(0.10), radius: 16, x: 0, y: 6)
+        )
+        .overlay(
+            Capsule().stroke(Color.tabSwitcherBorder, lineWidth: 1)
+        )
+    }
+
+    private func switchTab(to tab: HomeTab) {
+        withAnimation(.easeInOut(duration: 0.22)) {
+            selectedTab = tab
+        }
+    }
+
+    /// 今日页右上角「月历」快捷入口：回到当月并切到月历
+    private func openMonthFromToday() {
+        goToToday()
+        switchTab(to: .month)
+    }
+
+    /// 今日页假期卡片：跳到该假期并切到月历
+    private func jumpFromToday(_ period: HolidayPeriod) {
+        jumpToHoliday(period)
+        switchTab(to: .month)
+    }
+
+    // MARK: - 月历页签
+
+    private var monthTab: some View {
         VStack(spacing: 0) {
             topBar
                 .padding(.horizontal, 18)
@@ -22,15 +130,10 @@ struct ContentView: View {
                     HolidayListView(onPick: jumpToHoliday)
                 }
                 .padding(.horizontal, 14)
-                .padding(.bottom, 28)
+                .padding(.bottom, 104)
             }
         }
         .background(Color.pageBackground.ignoresSafeArea())
-        .sheet(isPresented: $showingMonthPicker) {
-            MonthPickerSheet(displayedMonth: $displayedMonth, selectedDate: $selectedDate)
-                .presentationDetents([.medium])
-                .presentationDragIndicator(.visible)
-        }
     }
 
     // MARK: - Top bar
