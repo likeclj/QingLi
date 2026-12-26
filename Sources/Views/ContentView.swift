@@ -80,15 +80,37 @@ struct ContentView: View {
                 .padding(.bottom, 10)
 
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 14) {
+                VStack(spacing: 12) {
                     calendarCard
-                    HolidayListView(onPick: jumpToHoliday)
+                    holidaySyncFooter
                 }
                 .padding(.horizontal, 14)
-                .padding(.bottom, 28)
+                .padding(.bottom, 24)
             }
         }
         .background(Color.pageBackground.ignoresSafeArea())
+    }
+
+    /// 月历页脚：一行轻量同步说明（替代原来的底部「法定节假日」列表；假期直接标在日期格下方）
+    private var holidaySyncFooter: some View {
+        Text(footerText)
+            .font(.system(size: 11))
+            .foregroundColor(.secondary.opacity(0.85))
+            .frame(maxWidth: .infinity, alignment: .center)
+    }
+
+    private var footerText: String {
+        let years = holidaySync.coveredYears
+        guard !years.isEmpty else { return "节假日数据自动同步" }
+        return "节假日数据自动同步 · 当前已含 \(yearsText(years)) 年"
+    }
+
+    /// 连续年份写成「2026–2027」，不连续写成「2026、2028」
+    private func yearsText(_ years: [Int]) -> String {
+        guard let first = years.first, let last = years.last else { return "" }
+        if years.count == 1 { return "\(first)" }
+        if years == Array(first...last) { return "\(first)–\(last)" }
+        return years.map(String.init).joined(separator: "、")
     }
 
     // MARK: - Top bar
@@ -195,19 +217,34 @@ struct ContentView: View {
         }
     }
 
+    /// 按周分行的月历网格：每两周之间画一道 0.5pt 细横线（如手账 / 编辑日历的周分隔）
     private var monthGrid: some View {
         let days = gridDays
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 2) {
-            ForEach(days, id: \.self) { date in
-                DayCell(
-                    date: date,
-                    isSelected: calendar.isDate(date, inSameDayAs: selectedDate),
-                    isToday: calendar.isDateInToday(date),
-                    isCurrentMonth: calendar.isDate(date, equalTo: displayedMonth, toGranularity: .month),
-                    label: ChineseCalendarHelper.dayLabel(for: date),
-                    holiday: ChineseCalendarHelper.holidayInfo(for: date),
-                    onTap: { select(date) }
-                )
+        let weeks = stride(from: 0, to: days.count, by: 7).map {
+            Array(days[$0..<min($0 + 7, days.count)])
+        }
+        return VStack(spacing: 0) {
+            ForEach(Array(weeks.enumerated()), id: \.offset) { weekIndex, week in
+                HStack(spacing: 0) {
+                    ForEach(week, id: \.self) { date in
+                        DayCell(
+                            date: date,
+                            isSelected: calendar.isDate(date, inSameDayAs: selectedDate),
+                            isToday: calendar.isDateInToday(date),
+                            isCurrentMonth: calendar.isDate(date, equalTo: displayedMonth, toGranularity: .month),
+                            label: ChineseCalendarHelper.dayLabel(for: date),
+                            holiday: ChineseCalendarHelper.holidayInfo(for: date),
+                            onTap: { select(date) }
+                        )
+                    }
+                }
+
+                if weekIndex < weeks.count - 1 {
+                    Rectangle()
+                        .fill(Color.secondary.opacity(0.12))
+                        .frame(height: 0.5)
+                        .padding(.horizontal, 2)
+                }
             }
         }
         .offset(x: dragOffset)
@@ -262,7 +299,8 @@ struct ContentView: View {
                     .font(.system(size: 15, weight: .medium))
                     .foregroundColor(.secondary)
                 Spacer(minLength: 0)
-                Text("\(comps.year ?? 0)年")
+                // 年份用 String 拼接，避免 SwiftUI 本地化把 2026 格式化成「2,026」
+                Text(verbatim: "\(comps.year ?? 0)年")
                     .font(.system(size: 12, weight: .medium, design: .rounded))
                     .foregroundColor(.secondary.opacity(0.85))
                     .monospacedDigit()

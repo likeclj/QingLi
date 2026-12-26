@@ -41,11 +41,11 @@ struct TodayView: View {
 
                     almanacCard(compact: compact)
                         .padding(.horizontal, 20)
-                        .padding(.top, compact ? 8 : 12)
+                        .padding(.top, compact ? 10 : 16)
 
                     nextHolidayCard
                         .padding(.horizontal, 20)
-                        .padding(.top, compact ? 10 : 14)
+                        .padding(.top, compact ? 10 : 16)
                         .padding(.bottom, compact ? 20 : 28)
                 }
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .top)
@@ -161,7 +161,7 @@ struct TodayView: View {
                 .padding(.leading, 5)
 
             Text("\(dayNumber)")
-                .font(.system(size: compact ? 112 : 134, weight: .bold, design: .rounded))
+                .font(.system(size: compact ? 128 : 152, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundColor(.primary)
                 .lineLimit(1)
@@ -230,13 +230,12 @@ struct TodayView: View {
 
             Rectangle()
                 .fill(Color.primary.opacity(0.07))
-                .frame(width: 1)
-                .padding(.vertical, compact ? 2 : 3)
+                .frame(width: 1, height: 22)
 
             almanacColumn(title: "忌", items: almanac.avoid, tint: .almanacAvoid, compact: compact)
         }
-        .padding(.vertical, compact ? 10 : 12)
-        .padding(.horizontal, 12)
+        .padding(.vertical, 14)
+        .padding(.horizontal, 14)
         .background(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(Color.todayCard)
@@ -246,6 +245,7 @@ struct TodayView: View {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .stroke(Color.todayCardBorder, lineWidth: 1)
         )
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             "今日宜：\(almanac.suitable.joined(separator: "、"))；忌：\(almanac.avoid.joined(separator: "、"))"
