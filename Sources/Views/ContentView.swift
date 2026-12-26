@@ -88,64 +88,27 @@ struct ContentView: View {
         .background(Color.monthBackground.ignoresSafeArea())
     }
 
-    // MARK: - Top bar（‹ 今日 + 右侧年份/翻月 + 大号月份标题）
+    // MARK: - Top bar（‹ 今日 + 大号月份标题）
 
     private var topBar: some View {
         VStack(alignment: .leading, spacing: 2) {
-            // 第一行：左侧「‹ 今日」返回今日首页；右侧年份 + 上/下月
-            HStack(spacing: 0) {
-                Button {
-                    switchTab(to: .today)
-                } label: {
-                    HStack(spacing: 2) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 13, weight: .semibold))
-                        Text("今日")
-                            .font(.system(size: 15, weight: .medium))
-                    }
-                    .foregroundColor(.brandCoral)
-                    .padding(.vertical, 6)
-                    .padding(.trailing, 8)
-                    .contentShape(Rectangle())
+            // 第一行：只有左侧「‹ 今日」返回今日首页（v1.3.1 起去掉右上角「2026年 ‹ ›」整块；翻月用左右滑动或点月份标题选年月）
+            Button {
+                switchTab(to: .today)
+            } label: {
+                HStack(spacing: 2) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 13, weight: .semibold))
+                    Text("今日")
+                        .font(.system(size: 15, weight: .medium))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("返回今日")
-
-                Spacer(minLength: 8)
-
-                HStack(spacing: 0) {
-                    Button {
-                        showingMonthPicker = true
-                    } label: {
-                        // 年份用 String 拼接，避免 SwiftUI 本地化把 2026 格式化成「2,026」
-                        Text(verbatim: "\(displayedYear)年")
-                            .font(.system(size: 15, weight: .medium))
-                            .monospacedDigit()
-                            .foregroundColor(.secondary)
-                            .padding(.vertical, 6)
-                            .padding(.horizontal, 4)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("选择年月")
-
-                    Button {
-                        shiftMonth(-1)
-                    } label: {
-                        navChevron("chevron.left")
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("上个月")
-
-                    Button {
-                        shiftMonth(1)
-                    } label: {
-                        navChevron("chevron.right")
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("下个月")
-                }
+                .foregroundColor(.brandCoral)
+                .padding(.vertical, 6)
+                .padding(.trailing, 8)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("返回今日")
 
             // 第二行：大号月份标题（如「十二月」），轻点打开年月选择
             Button {
@@ -169,14 +132,6 @@ struct ContentView: View {
         .padding(.horizontal, 20)
         .padding(.top, 2)
         .padding(.bottom, 6)
-    }
-
-    private func navChevron(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundColor(.primary.opacity(0.82))
-            .frame(width: 34, height: 30)
-            .contentShape(Rectangle())
     }
 
     // MARK: - Weekday header（日 一 二 三 四 五 六 + 0.5pt 细线）
@@ -205,7 +160,9 @@ struct ContentView: View {
             let weekCount = max(weeks.count, 1)
             let lineHeight: CGFloat = 0.5
             let totalLines = lineHeight * CGFloat(weekCount - 1)
-            let rowHeight = max(56, (geo.size.height - totalLines) / CGFloat(weekCount))
+            // 行高严格 = (剩余安全区高度 - 发丝线) / 周数，不设最小行高下限：
+            // 5 周 / 6 周的整月网格都恰好铺满到底部安全区上沿，末周不会被挤出屏幕
+            let rowHeight = max(0, (geo.size.height - totalLines) / CGFloat(weekCount))
             // 6 周月份 / 小屏行高较矮：收紧字号；极矮时只显示前 2 枚胶囊，绝不溢出
             let compact = rowHeight < 112
             let maxTags = rowHeight >= 100 ? 3 : 2
