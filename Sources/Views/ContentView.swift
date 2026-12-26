@@ -86,47 +86,61 @@ struct ContentView: View {
         .background(Color.monthBackground.ignoresSafeArea())
     }
 
-    // MARK: - Top bar（v1.3.3 单行顶栏：左「今日」胶囊 · 右「十二月 ⌄」）
+    // MARK: - Top bar（v1.3.3 单行顶栏：左「今日」· 中「十二月 ⌄」· 右「2026年」）
 
     private var topBar: some View {
-        HStack(alignment: .center, spacing: 12) {
-            // 左侧：「今日」胶囊按钮（与今日页右上角「月历」胶囊对称）
-            Button {
-                switchTab(to: .today)
-            } label: {
-                Text("今日")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.brandCoral)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 7)
-                    .background(
-                        Capsule()
-                            .fill(Color.brandCoral.opacity(0.12))
-                    )
-            }
-            .buttonStyle(PlainButtonStyle())
-            .accessibilityLabel("返回今日")
-
-            Spacer()
-
-            // 右侧：大号月份标题（如「十二月 ⌄」），轻点打开年月选择
+        ZStack {
+            // 中间：本月份（绝对居中，点按选年月）
             Button {
                 showingMonthPicker = true
             } label: {
-                HStack(alignment: .center, spacing: 6) {
+                HStack(alignment: .center, spacing: 5) {
                     Text(bigMonthTitle)
-                        .font(.system(size: 32, weight: .bold))
+                        .font(.system(size: 26, weight: .bold))
                         .foregroundColor(.primary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(.secondary.opacity(0.5))
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(PlainButtonStyle())
             .accessibilityLabel("选择年月，当前 \(displayedYear)年\(bigMonthTitle)")
+
+            // 左右两侧：左「今日」胶囊 · 右「2026年」
+            HStack {
+                Button {
+                    switchTab(to: .today)
+                } label: {
+                    Text("今日")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(.brandCoral)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .background(
+                            Capsule()
+                                .fill(Color.brandCoral.opacity(0.12))
+                        )
+                }
+                .buttonStyle(PlainButtonStyle())
+                .accessibilityLabel("返回今日")
+
+                Spacer()
+
+                Button {
+                    showingMonthPicker = true
+                } label: {
+                    Text(verbatim: "\(displayedYear)年")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(.secondary)
+                        .padding(.vertical, 6)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PlainButtonStyle())
+                .accessibilityLabel("选择年份，当前 \(displayedYear)年")
+            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)
