@@ -43,7 +43,7 @@
 下载产物：
 
 ```bash
-gh run download -R likeclj/QingLiCalendar -n QingLiCalendar-unsigned-ipa -D downloads
+gh run download -R likeclj/QingLi -n QingLiCalendar-unsigned-ipa -D downloads
 ```
 
 ## 安装未签名 IPA
