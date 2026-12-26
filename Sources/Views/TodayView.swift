@@ -149,6 +149,7 @@ struct TodayView: View {
         let displayed = quote ?? HitokotoService.fallbackQuotes[0]
         return ZStack {
             Button {
+                Haptics.light()
                 loadQuote(rotateFallbackOnFailure: true)
             } label: {
                 VStack(spacing: compact ? 4 : 5) {
@@ -196,6 +197,8 @@ struct TodayView: View {
         let holidayTag: String? = (holiday?.isOffDay == true) ? holiday?.name : nil
         let festivalTag: String? = festival ?? holidayTag
         let eyebrow = eyebrowInfo
+        let numberSize: CGFloat = compact ? 128 : 152
+        let numberFont = Font.system(size: numberSize, weight: .bold, design: .rounded).monospacedDigit()
 
         return VStack(spacing: 0) {
             Text(verbatim: eyebrow.text)
@@ -204,13 +207,23 @@ struct TodayView: View {
                 .foregroundColor(eyebrow.isMuted ? Color.secondary : Color.brandCoral)
                 .padding(.leading, eyebrow.isMuted ? 2.5 : 5)
 
-            Text("\(dayNumber)")
-                .font(.system(size: compact ? 128 : 152, weight: .bold, design: .rounded))
-                .foregroundColor(.primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel("\(dayNumber)日")
+            // 用不可见的「88」占位锁定行高：个位（1–9）与两位（10–31）日号切换时大字区域高度完全一致，
+            // 下方星期 / 农历 / 宜忌不会上下跳动；等宽数字（Font.monospacedDigit，iOS 13+）让日号宽度也保持稳定。
+            ZStack {
+                Text(verbatim: "88")
+                    .font(numberFont)
+                    .lineLimit(1)
+                    .opacity(0)
+                    .accessibilityHidden(true)
+
+                Text("\(dayNumber)")
+                    .font(numberFont)
+                    .foregroundColor(dayNumberColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityLabel("\(dayNumber)日")
+            }
+            .frame(maxWidth: .infinity)
 
             HStack(alignment: .center, spacing: 10) {
                 Text(weekdayName)
@@ -235,29 +248,41 @@ struct TodayView: View {
                     .minimumScaleFactor(0.8)
                     .accessibilityLabel(lunar.fullString)
 
-                HStack(spacing: 8) {
-                    Text("\(lunar.yearName)\(lunar.zodiacName)年")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.secondary)
+                // 不可见的占位胶囊锁定这一行高度（与真实胶囊同字号同内边距）：
+                // 节日 / 调休胶囊出现或消失时，这一行高度不变，下方内容不会上下跳动。
+                ZStack {
+                    Text(verbatim: "占位")
+                        .font(.system(size: 13, weight: .bold))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
-                        .background(Capsule().fill(Color.primary.opacity(0.06)))
+                        .opacity(0)
+                        .accessibilityHidden(true)
 
-                    if let festivalTag = festivalTag {
-                        Text(festivalTag)
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundColor(.brandCoral)
+                    HStack(spacing: 8) {
+                        Text("\(lunar.yearName)\(lunar.zodiacName)年")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(.secondary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .background(Capsule().fill(Color.brandCoral.opacity(0.12)))
-                    } else if let holiday = holiday, !holiday.isOffDay {
-                        Text("\(holiday.name)调休上班")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundColor(.makeupSlate)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Capsule().fill(Color.makeupSlate.opacity(0.12)))
+                            .background(Capsule().fill(Color.primary.opacity(0.06)))
+
+                        if let festivalTag = festivalTag {
+                            Text(festivalTag)
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundColor(.brandCoral)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(Capsule().fill(Color.brandCoral.opacity(0.12)))
+                        } else if let holiday = holiday, !holiday.isOffDay {
+                            Text("\(holiday.name)调休上班")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundColor(.makeupSlate)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(Capsule().fill(Color.makeupSlate.opacity(0.12)))
+                        }
                     }
+                    .lineLimit(1)
                 }
             }
             .padding(.top, compact ? 8 : 10)
@@ -369,6 +394,8 @@ struct TodayView: View {
 
     private func goToDay(_ target: Date, slide: Int) {
         let newDate = calendar.startOfDay(for: target)
+        // 真的换了一天（滑动换日 / 点「回今天」）→ 一记很轻的触感反馈
+        Haptics.light()
         swapToken += 1
         let token = swapToken
         pendingDate = newDate
@@ -573,6 +600,17 @@ struct TodayView: View {
     private var monthTitle: String {
         let comps = calendar.dateComponents([.year, .month], from: displayedDate)
         return "\(comps.year ?? 0)年\(comps.month ?? 1)月"
+    }
+
+    /// 首页大字日号配色（v1.3.4）：
+    /// 法定放假日（休）→ 假日红 `holidayRed`（浅 #D9483B / 深 #F06B5E）；
+    /// 调休补班日（班）→ 补班蓝 `makeupBlue`（浅 #3B6E9C / 深 #73A9DC）；
+    /// 其余（普通工作日、不在法定安排内的普通周六日）→ 系统 `.primary`，与之前完全一致。
+    private var dayNumberColor: Color {
+        guard let holiday = ChineseCalendarHelper.holidayInfo(for: displayedDate) else {
+            return .primary
+        }
+        return holiday.isOffDay ? .holidayRed : .makeupBlue
     }
 
     /// 是否正看着真正的今天

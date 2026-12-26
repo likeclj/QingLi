@@ -147,7 +147,7 @@ enum HitokotoService {
         )
         request.httpMethod = "GET"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("QingLiCalendar/1.2.0 (iOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("QingLiCalendar/1.3.4 (iOS)", forHTTPHeaderField: "User-Agent")
 
         URLSession.shared.dataTask(with: request) { data, response, error in
             var quote: HitokotoQuote?

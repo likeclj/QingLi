@@ -53,6 +53,9 @@ struct ContentView: View {
     }
 
     private func switchTab(to tab: HomeTab) {
+        guard selectedTab != tab else { return }
+        // 切页（今日 ⇄ 月历）→ 一记很轻的选择震感
+        Haptics.selection()
         withAnimation(.easeInOut(duration: 0.22)) {
             selectedTab = tab
         }
@@ -264,6 +267,8 @@ struct ContentView: View {
     private func shiftMonth(_ delta: Int) {
         guard let newMonth = calendar.date(byAdding: .month, value: delta, to: displayedMonth) else { return }
         let newStart = calendar.startOfMonth(for: newMonth)
+        // 月历左右滑动真的翻了一月 → 一记很轻的触感反馈
+        Haptics.light()
         withAnimation(.easeInOut(duration: 0.2)) {
             displayedMonth = newStart
         }
