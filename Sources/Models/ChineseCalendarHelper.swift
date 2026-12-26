@@ -67,7 +67,7 @@ enum ChineseCalendarHelper {
         let cycle = comps.year ?? 1
         let month = min(max(comps.month ?? 1, 1), 12)
         let day = min(max(comps.day ?? 1, 1), 30)
-        let isLeap = comps.isLeapMonth
+        let isLeap = comps.isLeapMonth ?? false
 
         let stemIndex = ((cycle - 1) % 10 + 10) % 10
         let branchIndex = ((cycle - 1) % 12 + 12) % 12
@@ -111,7 +111,7 @@ enum ChineseCalendarHelper {
         // 除夕：腊月里，次日为正月初一的那一天（腊月可能是廿九或三十）
         if lunar.month == 12, let next = gregorian.date(byAdding: .day, value: 1, to: date) {
             let nextComps = chineseCalendar.dateComponents([.month, .day], from: next)
-            if nextComps.month == 1, nextComps.day == 1, !nextComps.isLeapMonth {
+            if nextComps.month == 1, nextComps.day == 1, !(nextComps.isLeapMonth ?? false) {
                 return "除夕"
             }
         }
