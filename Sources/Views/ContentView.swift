@@ -1,30 +1,18 @@
 import SwiftUI
 
-/// 首页底部悬浮切换器的两个页签
-enum HomeTab: String, CaseIterable, Identifiable {
+/// 首页的两个页面：今日大字页 / 月历页
+enum HomeTab: String {
     case today
     case month
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .today: return "今日"
-        case .month: return "月历"
-        }
-    }
-
-    var iconName: String {
-        switch self {
-        case .today: return "sun.max.fill"
-        case .month: return "calendar"
-        }
-    }
 }
 
 struct ContentView: View {
     /// 打开 App 默认就是「今日」大字首页
     @State private var selectedTab: HomeTab = .today
+
+    /// 节假日云端热更新：数据一有变化，今日页 / 月历 / 假期列表立即刷新
+    @ObservedObject private var holidaySync = HolidaySyncService.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     // 月历页签
     @State private var displayedMonth: Date = Calendar.current.startOfMonth(for: Date())
@@ -36,65 +24,32 @@ struct ContentView: View {
     private let weekdayNames = ["一", "二", "三", "四", "五", "六", "日"]
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Group {
-                if selectedTab == .today {
-                    TodayView(
-                        onOpenMonth: { openMonthFromToday() },
-                        onJumpToHoliday: { period in jumpFromToday(period) }
-                    )
-                } else {
-                    monthTab
-                }
+        let _ = holidaySync.dataVersion
+        Group {
+            if selectedTab == .today {
+                TodayView(
+                    onOpenMonth: { openMonthFromToday() },
+                    onJumpToHoliday: { period in jumpFromToday(period) }
+                )
+            } else {
+                monthTab
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            tabSwitcher
-                .padding(.bottom, 10)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.easeInOut(duration: 0.22), value: selectedTab)
+        .onAppear {
+            HolidaySyncService.shared.refreshIfNeeded()
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active {
+                HolidaySyncService.shared.refreshIfNeeded()
+            }
+        }
         .sheet(isPresented: $showingMonthPicker) {
             MonthPickerSheet(displayedMonth: $displayedMonth, selectedDate: $selectedDate)
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
-    }
-
-    // MARK: - 底部页签切换器
-
-    private var tabSwitcher: some View {
-        HStack(spacing: 4) {
-            ForEach(HomeTab.allCases) { tab in
-                let isSelected = selectedTab == tab
-                Button {
-                    switchTab(to: tab)
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: tab.iconName)
-                            .font(.system(size: 13, weight: .semibold))
-                        Text(tab.title)
-                            .font(.system(size: 14, weight: .semibold))
-                    }
-                    .foregroundColor(isSelected ? .white : .secondary)
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 10)
-                    .background(Capsule().fill(isSelected ? Color.brandCoral : Color.clear))
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(tab.title)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-            }
-        }
-        .padding(5)
-        .background(
-            Capsule()
-                .fill(Color.tabSwitcherBackground)
-                .shadow(color: Color.black.opacity(0.10), radius: 16, x: 0, y: 6)
-        )
-        .overlay(
-            Capsule().stroke(Color.tabSwitcherBorder, lineWidth: 1)
-        )
     }
 
     private func switchTab(to tab: HomeTab) {
@@ -130,7 +85,7 @@ struct ContentView: View {
                     HolidayListView(onPick: jumpToHoliday)
                 }
                 .padding(.horizontal, 14)
-                .padding(.bottom, 104)
+                .padding(.bottom, 28)
             }
         }
         .background(Color.pageBackground.ignoresSafeArea())
@@ -139,14 +94,35 @@ struct ContentView: View {
     // MARK: - Top bar
 
     private var topBar: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
+            // 返回「今日」首页（月历页唯一入口为今日页右上角「月历」按钮）
+            Button {
+                switchTab(to: .today)
+            } label: {
+                HStack(spacing: 3) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 12, weight: .bold))
+                    Text("今日")
+                        .font(.system(size: 14, weight: .semibold))
+                }
+                .foregroundColor(.brandCoral)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(Color.brandCoral.opacity(0.12)))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("返回今日")
+
             Button {
                 showingMonthPicker = true
             } label: {
                 HStack(spacing: 4) {
                     Text(monthTitle)
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .font(.system(size: 22, weight: .bold, design: .rounded))
                         .foregroundColor(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                     Image(systemName: "chevron.down")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundColor(.secondary)
@@ -173,19 +149,6 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("下个月")
-
-            Button {
-                goToToday()
-            } label: {
-                Text("今天")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.brandCoral)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(Color.brandCoral.opacity(0.12)))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("回到今天")
         }
     }
 

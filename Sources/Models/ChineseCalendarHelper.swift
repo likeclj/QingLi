@@ -129,10 +129,9 @@ enum ChineseCalendarHelper {
         }
     }
 
-    // MARK: - 2027 年法定节假日 / 调休
+    // MARK: - 法定节假日 / 调休（内置基线 + 云端热更新覆盖）
     //
-    // 数据来源：国务院办公厅关于 2027 年部分节假日安排的通知
-    // （国办发明电〔2026〕10 号，2026-11-05 发布）
+    // 内置基线：2027 年法定节假日安排（国办发明电〔2026〕10 号，2026-11-05 发布），
     // 与 likeclj/Other 仓库 moyu-calendar-qx.js 中已核对过的数据完全一致：
     //   元旦        1月1日–3日，共3天
     //   春节        2月5日（除夕）–13日，共9天；1月31日、2月14日调休上班
@@ -141,9 +140,11 @@ enum ChineseCalendarHelper {
     //   端午        6月9日，共1天
     //   中秋        9月15日，共1天
     //   国庆        10月1日–7日，共7天；9月26日、10月9日调休上班
-    // 2028 年的安排通常要到 2027 年 11 月左右才公布。
+    //
+    // 运行后会由 HolidaySyncService 从开源 holiday-cn 自动同步各年数据，
+    // 同步到的年份整年覆盖内置基线；未同步到的年份继续用内置数据。
 
-    static let holidayPeriods: [HolidayPeriod] = [
+    static let builtInPeriods: [HolidayPeriod] = [
         HolidayPeriod(name: "元旦", startKey: "2027-01-01", endKey: "2027-01-03", makeupKeys: []),
         HolidayPeriod(name: "春节", startKey: "2027-02-05", endKey: "2027-02-13", makeupKeys: ["2027-01-31", "2027-02-14"]),
         HolidayPeriod(name: "清明", startKey: "2027-04-03", endKey: "2027-04-05", makeupKeys: []),
@@ -153,10 +154,57 @@ enum ChineseCalendarHelper {
         HolidayPeriod(name: "国庆", startKey: "2027-10-01", endKey: "2027-10-07", makeupKeys: ["2027-09-26", "2027-10-09"])
     ]
 
-    private static let holidayLookup: [String: HolidayInfo] = {
+    /// 云端同步到的各年数据（整年覆盖内置基线），只在主线程写入
+    private static var syncedPeriodsByYear: [Int: [HolidayPeriod]] = [:]
+    /// 云端同步到的逐日索引（"yyyy-MM-dd" → HolidayInfo）
+    private static var syncedLookup: [String: HolidayInfo] = [:]
+
+    /// 当前生效的全部法定假期（内置基线 + 云端同步年份覆盖），按放假首日排序
+    static var holidayPeriods: [HolidayPeriod] {
+        let overriddenYears = Set(syncedPeriodsByYear.keys)
+        var result = builtInPeriods.filter { !overriddenYears.contains($0.year) }
+        for year in syncedPeriodsByYear.keys.sorted() {
+            if let periods = syncedPeriodsByYear[year] {
+                result.append(contentsOf: periods)
+            }
+        }
+        return result.sorted { $0.startKey < $1.startKey }
+    }
+
+    /// 当前生效数据覆盖的年份（升序），如 [2026, 2027]
+    static var holidayYears: [Int] {
+        Array(Set(holidayPeriods.map { $0.year })).sorted()
+    }
+
+    /// 写入云端同步到的某年数据：该年份整年覆盖内置基线
+    static func applySyncedPeriods(_ periods: [HolidayPeriod], forYear year: Int) {
+        guard !periods.isEmpty else { return }
+        var lookup: [String: HolidayInfo] = [:]
+        let cal = gregorian
+        for period in periods {
+            guard var cursor = date(fromKey: period.startKey),
+                  let end = date(fromKey: period.endKey) else { continue }
+            while cursor <= end {
+                lookup[dateKey(for: cursor)] = HolidayInfo(name: period.name, isOffDay: true)
+                guard let next = cal.date(byAdding: .day, value: 1, to: cursor) else { break }
+                cursor = next
+            }
+            for makeupKey in period.makeupKeys {
+                lookup[makeupKey] = HolidayInfo(name: period.name, isOffDay: false)
+            }
+        }
+        guard !lookup.isEmpty else { return }
+        // 先清掉该年份上一次同步留下的旧索引，避免修订前的日期残留
+        let yearPrefix = String(format: "%04d-", year)
+        syncedLookup = syncedLookup.filter { !$0.key.hasPrefix(yearPrefix) }
+        syncedLookup.merge(lookup) { _, new in new }
+        syncedPeriodsByYear[year] = periods
+    }
+
+    private static let builtInLookup: [String: HolidayInfo] = {
         var map: [String: HolidayInfo] = [:]
         let cal = Calendar(identifier: .gregorian)
-        for period in holidayPeriods {
+        for period in builtInPeriods {
             guard var cursor = ChineseCalendarHelper.date(fromKey: period.startKey),
                   let end = ChineseCalendarHelper.date(fromKey: period.endKey) else { continue }
             while cursor <= end {
@@ -172,14 +220,23 @@ enum ChineseCalendarHelper {
     }()
 
     static func holidayInfo(for date: Date) -> HolidayInfo? {
-        holidayLookup[dateKey(for: date)]
+        let key = dateKey(for: date)
+        let year = gregorian.component(.year, from: date)
+        if syncedPeriodsByYear[year] != nil {
+            // 该年份已被云端数据整年覆盖，避免旧内置数据残留
+            return syncedLookup[key]
+        }
+        return builtInLookup[key]
     }
 
     /// 当天假期 / 调休的说明文字（选中日详情卡片用）
     static func holidayDetail(for date: Date) -> String? {
         guard let info = holidayInfo(for: date) else { return nil }
         if info.isOffDay {
-            if let period = holidayPeriods.first(where: { $0.name == info.name }),
+            let key = dateKey(for: date)
+            if let period = holidayPeriods.first(where: {
+                $0.name == info.name && key >= $0.startKey && key <= $0.endKey
+            }),
                let index = period.dayIndex(on: date) {
                 return "\(info.name)假期 第\(index)天 · 共\(period.dayCount)天"
             }

@@ -40,20 +40,36 @@ extension Color {
         return UIColor(red: 0xEA / 255.0, green: 0xE2 / 255.0, blue: 0xD6 / 255.0, alpha: 1)
     })
 
-    /// 今日宜：温润玉青 #2E7D5B（深色模式提亮为 #5CBF93）
+    /// 今日宜：温润玉青 #2E7D5B（深色模式提亮为 #5CC296）
     static let almanacSuitable = Color(uiColor: UIColor { traits in
         if traits.userInterfaceStyle == .dark {
-            return UIColor(red: 0x5C / 255.0, green: 0xBF / 255.0, blue: 0x93 / 255.0, alpha: 1)
+            return UIColor(red: 0x5C / 255.0, green: 0xC2 / 255.0, blue: 0x96 / 255.0, alpha: 1)
         }
         return UIColor(red: 0x2E / 255.0, green: 0x7D / 255.0, blue: 0x5B / 255.0, alpha: 1)
     })
 
-    /// 今日忌：沉稳墨灰 #5C5855（深色模式提亮为 #B8B2AA）
+    /// 今日忌：沉稳砖红 #B84336（深色模式提亮为 #EA7A6A）
     static let almanacAvoid = Color(uiColor: UIColor { traits in
         if traits.userInterfaceStyle == .dark {
-            return UIColor(red: 0xB8 / 255.0, green: 0xB2 / 255.0, blue: 0xAA / 255.0, alpha: 1)
+            return UIColor(red: 0xEA / 255.0, green: 0x7A / 255.0, blue: 0x6A / 255.0, alpha: 1)
         }
-        return UIColor(red: 0x5C / 255.0, green: 0x58 / 255.0, blue: 0x55 / 255.0, alpha: 1)
+        return UIColor(red: 0xB8 / 255.0, green: 0x43 / 255.0, blue: 0x36 / 255.0, alpha: 1)
+    })
+
+    /// 月历格子：法定放假日标记（朱疹红 #D9483B，深色模式 #F06B5E）
+    static let holidayRed = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0xF0 / 255.0, green: 0x6B / 255.0, blue: 0x5E / 255.0, alpha: 1)
+        }
+        return UIColor(red: 0xD9 / 255.0, green: 0x48 / 255.0, blue: 0x3B / 255.0, alpha: 1)
+    })
+
+    /// 月历格子：调休上班日标记（石板蓝 #3B6E9C，深色模式 #73A9DC）
+    static let makeupBlue = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0x73 / 255.0, green: 0xA9 / 255.0, blue: 0xDC / 255.0, alpha: 1)
+        }
+        return UIColor(red: 0x3B / 255.0, green: 0x6E / 255.0, blue: 0x9C / 255.0, alpha: 1)
     })
 
     /// 底部悬浮切换器底色

@@ -11,6 +11,7 @@ struct TodayView: View {
     let onJumpToHoliday: (HolidayPeriod) -> Void
 
     @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var holidaySync = HolidaySyncService.shared
     @State private var now: Date = Date()
     @State private var quote: HitokotoQuote?
     @State private var quoteRequestID: Int = 0
@@ -19,6 +20,7 @@ struct TodayView: View {
     private let weekdayNames = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"]
 
     var body: some View {
+        let _ = holidaySync.dataVersion
         GeometryReader { proxy in
             let compact = proxy.size.height < 700
             ScrollView(.vertical, showsIndicators: false) {
@@ -44,7 +46,7 @@ struct TodayView: View {
                     nextHolidayCard
                         .padding(.horizontal, 20)
                         .padding(.top, compact ? 10 : 14)
-                        .padding(.bottom, compact ? 84 : 96)
+                        .padding(.bottom, compact ? 20 : 28)
                 }
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .top)
             }
@@ -261,8 +263,8 @@ struct TodayView: View {
                 .overlay(Circle().stroke(tint.opacity(0.24), lineWidth: 0.5))
 
             Text(items.joined(separator: " · "))
-                .font(.system(size: compact ? 12.5 : 13.5, weight: .medium))
-                .foregroundColor(.primary.opacity(0.86))
+                .font(.system(size: compact ? 13 : 14, weight: .semibold))
+                .foregroundColor(tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.68)
                 .fixedSize(horizontal: false, vertical: true)

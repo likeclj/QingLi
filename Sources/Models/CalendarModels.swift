@@ -24,6 +24,9 @@ struct HolidayPeriod: Identifiable, Hashable {
 
     var id: String { "\(name)-\(startKey)" }
 
+    /// 放假首日所在公历年，如 2027
+    var year: Int { Int(startKey.prefix(4)) ?? 0 }
+
     var startDate: Date { ChineseCalendarHelper.date(fromKey: startKey) ?? Date() }
     var endDate: Date { ChineseCalendarHelper.date(fromKey: endKey) ?? startDate }
     var makeupDates: [Date] { makeupKeys.compactMap { ChineseCalendarHelper.date(fromKey: $0) } }

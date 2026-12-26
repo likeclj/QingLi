@@ -4,13 +4,14 @@
 
 - **纯原生 SwiftUI**，零第三方依赖，零权限申请（不申请通知、定位、通讯录等任何权限，也不收集任何数据）
 - **每日一言**：首页上方每天打开都换一句的一言短句（公开接口 `v1.hitokoto.cn`，仅取诗词 / 文学类、≤44 字；HTTPS 直连，不进任何 ATS 例外），轻点可立即换一句；离线或超时自动轮换内置兜底诗句，永不为空
-- **每日宜忌**：首页「丙午马年」下方并排的「宜 / 忌」双列卡片，每天 3 宜 3 忌；纯本地确定性地按公历年月日生成，同一天永远一致且宜忌互不重叠
-- **月视图**：左右滑动或 `‹` `›` 切换月份，`今天` 一键回到当日，点顶栏年月可快速选择任意年月
+- **每日宜忌**：首页「丙午马年」下方并排的「宜 / 忌」双列卡片，每天 3 宜 3 忌；纯本地确定性地按公历年月日生成，同一天永远一致且宜忌互不重叠。宜用玉青（#2E7D5B）、忌用砖红（#B84336），徽标与文字同色区分
+- **月视图**：左右滑动或 `‹` `›` 切换月份，点顶栏年月可快速选择任意年月；今日页右上角「月历」进入，左上角 `‹ 今日` 返回今日首页
 - **农历**：基于 Foundation 原生 `Calendar(identifier: .chinese)`（自动处理闰月），初一显示月名，其余显示农历日
 - **传统节日**：春节、元宵、端午、七夕、中元、中秋、重阳、腊八、除夕
-- **2027 年法定节假日 / 调休**：`休`（珊瑚红徽标）与 `班`（灰蓝徽标）直接标在月视图对应日期上
+- **法定节假日 / 调休（日期下方直接标注）**：放假首日显示节日名（元旦 / 春节 / 清明 / 劳动节 / 端午 / 中秋 / 国庆），其余放假日显示「休」，均为醒目的朱疹红；调休上班日显示石板蓝的「班」
+- **节假日云端热更新**：自动从开源 holiday-cn（国务院办公厅公告整理，jsDelivr 主源 + GitHub 备源）静默同步当年与次年数据，按年份整年覆盖内置基线；缓存于 `Application Support/HolidayCache/`，离线照常可用；2028、2029… 一发布自动生效，无需重新打包
 - **选中日详情卡**：公历日期 + 星期 + 完整农历（如「农历丙午年冬月十八 · 马年」）+ 假期/调休说明 + 节日标签
-- **2027 年假期一览**：放假天数、日期区间、调休上班日、距今天数倒计时；点一行直接跳到该假期
+- **法定节假日一览**：放假天数、日期区间、调休上班日、距今天数倒计时；点一行直接跳到该假期；页脚显示「节假日数据自动同步 · 当前已含 2026–2027 年」
 - 支持浅色 / 深色模式、iPhone 与 iPad
 
 ## 2027 年法定节假日数据
@@ -27,7 +28,7 @@
 | 中秋 | 9月15日 | 1 天 | — |
 | 国庆 | 10月1日 – 10月7日 | 7 天 | 9月26日、10月9日 |
 
-> 2028 年的放假安排通常要到 2027 年 11 月左右公布，届时在 `holidayPeriods` 里追加即可。
+> 2028 年及以后的放假安排由 `HolidaySyncService` 在每年 10–12 月自动静默拉取 holiday-cn 的 `{年份}.json`（主源 `fastly.jsdelivr.net/gh/NateScarlet/holiday-cn@master/{年份}.json`，备源 `raw.githubusercontent.com/NateScarlet/holiday-cn/master/{年份}.json`），成功后按年份整年覆盖内置基线；两个源都失败（如次年尚未发布）则静默跳过、次日再试。内置的 2027 基线仅作为离线兜底保留在 `ChineseCalendarHelper.builtInPeriods`。
 
 ## 云端打包未签名 IPA
 
@@ -81,16 +82,17 @@ QingLiCalendar/
 │   ├── QingLiCalendarApp.swift          # @main 入口
 │   ├── Models/
 │   │   ├── CalendarModels.swift         # HolidayInfo / HolidayPeriod / Calendar 扩展
-│   │   ├── ChineseCalendarHelper.swift  # 农历、传统节日、2027 法定节假日/调休
+│   │   ├── ChineseCalendarHelper.swift  # 农历、传统节日、法定节假日/调休（内置基线 + 云端覆盖）
+│   │   ├── HolidaySyncService.swift     # holiday-cn 节假日云端热更新（24h 节流 + 本地缓存）
 │   │   ├── DailyAlmanacHelper.swift     # 每日宜 / 忌（纯本地、按日期确定性生成）
 │   │   └── HitokotoService.swift        # 公开一言 API 客户端 + 内置兜底句
 │   └── Views/
-│       ├── Theme.swift                  # 配色（品牌珊瑚红 #D9483B、宜玉青 #2E7D5B、忌墨灰 #5C5855 等）与日期格式
-│       ├── ContentView.swift            # 顶栏 + 月视图 + 选中日详情卡 + 假期一览
+│       ├── Theme.swift                  # 配色（珊瑚红 #D9483B、假期红 #F06B5E、调班蓝 #3B6E9C、宜玉青 #2E7D5B、忌砖红 #B84336 等）
+│       ├── ContentView.swift            # 月历顶栏 + 月视图 + 选中日详情卡 + 假期一览
 │       ├── TodayView.swift              # 今日首页：一言 + 超大日号 + 农历 + 宜忌 + 假期倒计时
-│       ├── DayCell.swift                # 日期格子（公历日 / 农历 / 休 · 班 徽标）
+│       ├── DayCell.swift                # 日期格子（公历日 / 农历 / 日期下方休·班文字标记）
 │       ├── MonthPickerSheet.swift       # 年月选择弹层
-│       └── HolidayListView.swift        # 2027 假期列表与倒计时
+│       └── HolidayListView.swift        # 法定节假日列表、倒计时与同步页脚
 ├── Assets.xcassets/
 │   ├── AppIcon.appiconset/              # 1024×1024 单尺寸 App 图标
 │   └── AccentColor.colorset/            # 珊瑚红 #D9483B（深色模式更亮一档）
