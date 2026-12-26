@@ -86,29 +86,30 @@ struct ContentView: View {
         .background(Color.monthBackground.ignoresSafeArea())
     }
 
-    // MARK: - Top bar（‹ 今日 + 大号月份标题）
+    // MARK: - Top bar（v1.3.3 单行顶栏：左「今日」胶囊 · 右「十二月 ⌄」）
 
     private var topBar: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            // 第一行：只有左侧「‹ 今日」返回今日首页（v1.3.1 起去掉右上角「2026年 ‹ ›」整块；翻月用左右滑动或点月份标题选年月）
+        HStack(alignment: .center, spacing: 12) {
+            // 左侧：「今日」胶囊按钮（与今日页右上角「月历」胶囊对称）
             Button {
                 switchTab(to: .today)
             } label: {
-                HStack(spacing: 2) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 13, weight: .semibold))
-                    Text("今日")
-                        .font(.system(size: 15, weight: .medium))
-                }
-                .foregroundColor(.brandCoral)
-                .padding(.vertical, 6)
-                .padding(.trailing, 8)
-                .contentShape(Rectangle())
+                Text("今日")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(.brandCoral)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(
+                        Capsule()
+                            .fill(Color.brandCoral.opacity(0.12))
+                    )
             }
             .buttonStyle(PlainButtonStyle())
             .accessibilityLabel("返回今日")
 
-            // 第二行：大号月份标题（如「十二月」），轻点打开年月选择
+            Spacer()
+
+            // 右侧：大号月份标题（如「十二月 ⌄」），轻点打开年月选择
             Button {
                 showingMonthPicker = true
             } label: {
@@ -128,8 +129,8 @@ struct ContentView: View {
             .accessibilityLabel("选择年月，当前 \(displayedYear)年\(bigMonthTitle)")
         }
         .padding(.horizontal, 20)
-        .padding(.top, 2)
-        .padding(.bottom, 6)
+        .padding(.top, 8)
+        .padding(.bottom, 10)
     }
 
     // MARK: - Weekday header（日 一 二 三 四 五 六 + 0.5pt 细线）
