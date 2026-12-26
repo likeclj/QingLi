@@ -8,7 +8,7 @@ struct QingLiCalendarApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .tint(Color.brandCoral)
+                .accentColor(Color.brandCoral)
         }
     }
 }

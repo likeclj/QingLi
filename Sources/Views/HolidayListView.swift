@@ -50,7 +50,7 @@ struct HolidayListView: View {
                         } label: {
                             HolidayRow(period: period, today: today)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PlainButtonStyle())
 
                         if index < periods.count - 1 {
                             Divider()
@@ -149,7 +149,6 @@ struct HolidayRow: View {
                 .foregroundColor(.offDayCoral)
             Text("\(day)")
                 .font(.system(size: 19, weight: .bold, design: .rounded))
-                .monospacedDigit()
                 .foregroundColor(.offDayCoral)
         }
         .frame(width: 44, height: 44)
@@ -175,7 +174,6 @@ struct HolidayRow: View {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text("\(days)")
                             .font(.system(size: 20, weight: .bold, design: .rounded))
-                            .monospacedDigit()
                             .foregroundColor(.brandCoral)
                         Text("天")
                             .font(.system(size: 11))

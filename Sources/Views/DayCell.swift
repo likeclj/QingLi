@@ -78,7 +78,7 @@ struct DayCell: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PlainButtonStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
     }
@@ -95,7 +95,6 @@ struct DayCell: View {
             VStack(spacing: isToday ? 0 : 1) {
                 Text(dayNumber)
                     .font(.system(size: isToday ? (compact ? 16 : 18) : (compact ? 17 : 19), weight: .bold))
-                    .monospacedDigit()
                     .foregroundColor(numberColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -105,19 +104,23 @@ struct DayCell: View {
                     .foregroundColor(lunarColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                    .overlay(alignment: .bottom) {
-                        if isLunarMonthStart && !isToday {
-                            Capsule()
-                                .fill(Color.brandCoral)
-                                .frame(height: 1.5)
-                                .offset(y: 2)
-                        }
-                    }
+                    .overlay(lunarUnderline, alignment: .bottom)
             }
             .padding(.horizontal, 2)
             .padding(.top, isToday ? 0 : (compact ? 3 : 5))
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// 农历月初一：农历小字下方 1.5pt 珊瑚红细线（iOS 14 用经典 overlay(_:alignment:) 重载）
+    @ViewBuilder
+    private var lunarUnderline: some View {
+        if isLunarMonthStart && !isToday {
+            Capsule()
+                .fill(Color.brandCoral)
+                .frame(height: 1.5)
+                .offset(y: 2)
+        }
     }
 
     private var accessibilityText: String {

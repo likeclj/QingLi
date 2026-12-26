@@ -107,23 +107,28 @@ enum HitokotoService {
 
     /// 取一条新的一言。返回 nil 表示网络失败 / 超时（由调用方改用兜底句）。
     /// 如果接口返回的 uuid 和上次显示的一样，会自动再试一次，保证每次打开都是不同的一句。
-    static func fetchQuote(excluding signature: String? = nil) async -> HitokotoQuote? {
+    /// 全程使用经典 `URLSession.dataTask`（iOS 14 可用），回调固定回到主线程。
+    static func fetchQuote(excluding signature: String? = nil, completion: @escaping (HitokotoQuote?) -> Void) {
         let exclude = signature ?? lastHitokotoUUID
-        var repeated: HitokotoQuote?
-        for _ in 0..<2 {
-            guard let quote = await requestOnce() else { continue }
-            if quote.signature != exclude {
-                return quote
+        requestOnce { first in
+            guard let first = first else {
+                // 第一次失败 → 再试一次；仍失败则交给兜底句
+                requestOnce { second in completion(second) }
+                return
             }
-            repeated = quote
+            if first.signature != exclude {
+                completion(first)
+                return
+            }
+            // 与上次重复 → 再取一次；第二次失败时仍用第一次
+            requestOnce { second in completion(second ?? first) }
         }
-        return repeated
     }
 
     // MARK: - 单次请求
 
-    private static func requestOnce() async -> HitokotoQuote? {
-        guard var components = URLComponents(string: endpoint) else { return nil }
+    private static func requestOnce(_ completion: @escaping (HitokotoQuote?) -> Void) {
+        guard var components = URLComponents(string: endpoint) else { completion(nil); return }
         // 只取诗词 / 文学类，更衬暖米纸的东方气质；长度上限保证 2–3 行内排得下
         let extraItems = [
             URLQueryItem(name: "c", value: "i"),
@@ -133,7 +138,7 @@ enum HitokotoService {
             URLQueryItem(name: "_t", value: "\(Int(Date().timeIntervalSince1970 * 1000))\(Int.random(in: 100...999))")
         ]
         components.queryItems = (components.queryItems ?? []) + extraItems
-        guard let url = components.url else { return nil }
+        guard let url = components.url else { completion(nil); return }
 
         var request = URLRequest(
             url: url,
@@ -144,22 +149,26 @@ enum HitokotoService {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("QingLiCalendar/1.2.0 (iOS)", forHTTPHeaderField: "User-Agent")
 
-        do {
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-                return nil
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            var quote: HitokotoQuote?
+            if error == nil,
+               let data = data,
+               let http = response as? HTTPURLResponse,
+               (200...299).contains(http.statusCode),
+               let decoded = try? JSONDecoder().decode(Response.self, from: data) {
+                let text = decoded.hitokoto.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty {
+                    quote = HitokotoQuote(
+                        text: text,
+                        from: decoded.from?.trimmingCharacters(in: .whitespacesAndNewlines),
+                        author: decoded.from_who?.trimmingCharacters(in: .whitespacesAndNewlines),
+                        uuid: decoded.uuid
+                    )
+                }
             }
-            let decoded = try JSONDecoder().decode(Response.self, from: data)
-            let text = decoded.hitokoto.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !text.isEmpty else { return nil }
-            return HitokotoQuote(
-                text: text,
-                from: decoded.from?.trimmingCharacters(in: .whitespacesAndNewlines),
-                author: decoded.from_who?.trimmingCharacters(in: .whitespacesAndNewlines),
-                uuid: decoded.uuid
-            )
-        } catch {
-            return nil
-        }
+            DispatchQueue.main.async {
+                completion(quote)
+            }
+        }.resume()
     }
 }

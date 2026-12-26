@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 年月快速选择（点击顶栏「2026年12月 ▾」弹出）
 struct MonthPickerSheet: View {
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) private var presentationMode
     @Binding var displayedMonth: Date
     @Binding var selectedDate: Date
 
@@ -31,15 +31,14 @@ struct MonthPickerSheet: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(.primary)
                         .frame(width: 36, height: 36)
-                        .background(Circle().fill(Color(uiColor: .secondarySystemFill)))
+                        .background(Circle().fill(Color(ui: .secondarySystemFill)))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlainButtonStyle())
 
                 Spacer()
 
                 Text("\(String(year))年")
                     .font(.system(size: 20, weight: .bold, design: .rounded))
-                    .monospacedDigit()
 
                 Spacer()
 
@@ -50,9 +49,9 @@ struct MonthPickerSheet: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(.primary)
                         .frame(width: 36, height: 36)
-                        .background(Circle().fill(Color(uiColor: .secondarySystemFill)))
+                        .background(Circle().fill(Color(ui: .secondarySystemFill)))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlainButtonStyle())
             }
             .padding(.horizontal, 24)
 
@@ -69,10 +68,10 @@ struct MonthPickerSheet: View {
                             .frame(height: 42)
                             .background(
                                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .fill(isSelected ? Color.brandCoral : Color(uiColor: .secondarySystemFill))
+                                    .fill(isSelected ? Color.brandCoral : Color(ui: .secondarySystemFill))
                             )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PlainButtonStyle())
                 }
             }
             .padding(.horizontal, 24)
@@ -89,7 +88,7 @@ struct MonthPickerSheet: View {
                     .padding(.vertical, 8)
                     .background(Capsule().fill(Color.brandCoral.opacity(0.12)))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PlainButtonStyle())
             .padding(.bottom, 14)
         }
         .padding(.top, 22)
@@ -117,5 +116,10 @@ struct MonthPickerSheet: View {
         displayedMonth = cal.startOfMonth(for: today)
         selectedDate = today
         dismiss()
+    }
+
+    /// iOS 14 兼容：用 presentationMode 关闭弹层（@Environment(\.dismiss) 需 iOS 15+）
+    private func dismiss() {
+        presentationMode.wrappedValue.dismiss()
     }
 }

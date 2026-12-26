@@ -38,7 +38,6 @@ struct ContentView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(.easeInOut(duration: 0.22), value: selectedTab)
         .onAppear {
             HolidaySyncService.shared.refreshIfNeeded()
         }
@@ -49,8 +48,7 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showingMonthPicker) {
             MonthPickerSheet(displayedMonth: $displayedMonth, selectedDate: $selectedDate)
-                .presentationDetents([.medium])
-                .presentationDragIndicator(.visible)
+                .modifier(SheetDetentStyle())
         }
     }
 
@@ -107,7 +105,7 @@ struct ContentView: View {
                 .padding(.trailing, 8)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PlainButtonStyle())
             .accessibilityLabel("返回今日")
 
             // 第二行：大号月份标题（如「十二月」），轻点打开年月选择
@@ -126,7 +124,7 @@ struct ContentView: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PlainButtonStyle())
             .accessibilityLabel("选择年月，当前 \(displayedYear)年\(bigMonthTitle)")
         }
         .padding(.horizontal, 20)
@@ -146,11 +144,12 @@ struct ContentView: View {
             }
         }
         .padding(.vertical, 6)
-        .overlay(alignment: .bottom) {
+        .overlay(
             Rectangle()
                 .fill(Color.monthHairline)
-                .frame(height: 0.5)
-        }
+                .frame(height: 0.5),
+            alignment: .bottom
+        )
     }
 
     // MARK: - 全高周行网格（GeometryReader 均分剩余高度，周与周之间 0.5pt 细线）
@@ -294,6 +293,19 @@ struct ContentView: View {
         withAnimation(.easeInOut(duration: 0.25)) {
             displayedMonth = calendar.startOfMonth(for: target)
             selectedDate = target
+        }
+    }
+}
+
+/// iOS 16+ 用半屏「中号」弹层与拖动条；iOS 14 / 15 退回普通 sheet。
+private struct SheetDetentStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *) {
+            content
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+        } else {
+            content
         }
     }
 }
