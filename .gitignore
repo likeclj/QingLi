@@ -17,3 +17,6 @@ xcuserdata/
 # Swift Package Manager
 .swiftpm/
 .build/
+
+# XcodeGen generated widget Info.plist (defined in project.yml info:)
+Widget/Info.plist

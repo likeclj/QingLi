@@ -9,8 +9,8 @@ options:
 
 settings:
   base:
-    MARKETING_VERSION: "1.3.5"
-    CURRENT_PROJECT_VERSION: "10"
+    MARKETING_VERSION: "1.4.0"
+    CURRENT_PROJECT_VERSION: "11"
     SWIFT_VERSION: "5.0"
     IPHONEOS_DEPLOYMENT_TARGET: "14.0"
 
@@ -22,6 +22,10 @@ targets:
     sources:
       - path: Sources
       - path: Assets.xcassets
+    dependencies:
+      - target: QingLiWidget
+        embed: true
+        codeSign: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.likeclj.qinglicalendar
@@ -43,11 +47,47 @@ targets:
         CODE_SIGN_IDENTITY: ""
         ENABLE_USER_SCRIPT_SANDBOXING: YES
 
+  # 桌面小组件（WidgetKit · 仅 systemSmall · iOS 14.0+）。
+  # 不依赖 App Group 等任何 entitlement：共享的纯 Swift 日历计算文件直接编译进扩展，
+  # 这样 TrollStore / AltStore / SideStore / Sideloadly 重签未签名 IPA 时不会多出 entitlement。
+  QingLiWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Widget
+      - path: Sources/Models/CalendarModels.swift
+      - path: Sources/Models/ChineseCalendarHelper.swift
+      - path: Sources/Views/Theme.swift
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: "清历"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.likeclj.qinglicalendar.widget
+        PRODUCT_NAME: QingLiWidget
+        TARGETED_DEVICE_FAMILY: "1,2"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+
 schemes:
   QingLiCalendar:
     build:
       targets:
         QingLiCalendar: all
+        QingLiWidget: all
     run:
       config: Debug
     profile:

@@ -132,7 +132,7 @@ final class HolidaySyncService: ObservableObject {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 10)
         request.httpMethod = "GET"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("QingLiCalendar/1.3.5 (iOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("QingLiCalendar/1.4.0 (iOS)", forHTTPHeaderField: "User-Agent")
 
         session.dataTask(with: request) { [weak self] data, response, error in
             guard let self = self else { return }
