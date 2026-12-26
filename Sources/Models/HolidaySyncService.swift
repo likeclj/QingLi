@@ -132,7 +132,7 @@ final class HolidaySyncService: ObservableObject {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 10)
         request.httpMethod = "GET"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("QingLiCalendar/1.3.4 (iOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("QingLiCalendar/1.3.5 (iOS)", forHTTPHeaderField: "User-Agent")
 
         session.dataTask(with: request) { [weak self] data, response, error in
             guard let self = self else { return }
@@ -181,7 +181,12 @@ final class HolidaySyncService: ObservableObject {
     /// 返回 (year, HolidayPeriod 列表)；格式不符或为空返回 nil
     private static func parse(_ data: Data) -> (year: Int, periods: [HolidayPeriod])? {
         guard let feed = try? JSONDecoder().decode(Feed.self, from: data) else { return nil }
-        let periods = makePeriods(from: feed.days)
+        // 过滤脏条目：空假期名、或非法日期（如 "2027-02-30"），不让它们变成错误假期
+        let validDays = feed.days.filter { day in
+            !day.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            ChineseCalendarHelper.date(fromKey: day.date) != nil
+        }
+        let periods = makePeriods(from: validDays)
         guard !periods.isEmpty else { return nil }
         let year = feed.year ?? Int(periods[0].startKey.prefix(4)) ?? 0
         guard year > 0 else { return nil }
@@ -222,12 +227,12 @@ final class HolidaySyncService: ObservableObject {
 
     /// 把 holiday-cn 里的名字统一成界面惯用简称（清明 / 端午 / 中秋 / 国庆）
     private static func displayName(for rawName: String) -> String {
-        switch rawName {
+        switch rawName.trimmingCharacters(in: .whitespacesAndNewlines) {
         case "清明节": return "清明"
         case "端午节": return "端午"
         case "中秋节": return "中秋"
         case "国庆节": return "国庆"
-        default: return rawName
+        default: return rawName.trimmingCharacters(in: .whitespacesAndNewlines)
         }
     }
 

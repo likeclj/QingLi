@@ -498,6 +498,10 @@ enum ChineseCalendarHelper {
         let parts = key.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
         let comps = DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 0, minute: 0, second: 0)
-        return gregorian.date(from: comps)
+        guard let date = gregorian.date(from: comps) else { return nil }
+        // 严格回读校验：拒绝 "2027-02-30" 这类会被日历自动进位的非法日期，避免脏数据变成假期
+        let back = gregorian.dateComponents([.year, .month, .day], from: date)
+        guard back.year == parts[0], back.month == parts[1], back.day == parts[2] else { return nil }
+        return date
     }
 }

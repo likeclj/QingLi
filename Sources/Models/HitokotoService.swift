@@ -80,6 +80,11 @@ enum HitokotoService {
         HitokotoQuote(text: "桃之夭夭，灼灼其华。", from: "诗经·周南·桃夭", author: nil, uuid: nil)
     ]
 
+    /// 兜底清单里的第一句（清单恒非空；仍用 first + 最终兜底，不做裸下标）
+    static var defaultQuote: HitokotoQuote {
+        fallbackQuotes.first ?? HitokotoQuote(text: "行到水穷处，坐看云起时。", from: "终南别业", author: "王维", uuid: nil)
+    }
+
     /// 最近一次成功展示的接口句子 uuid（跨启动记住，避免下次打开重复）
     static var lastHitokotoUUID: String? {
         get { UserDefaults.standard.string(forKey: lastUUIDKey) }
@@ -105,15 +110,28 @@ enum HitokotoService {
         return fallbackQuotes[index]
     }
 
+    /// 当前请求链的代号：每次 `fetchQuote` 自增，旧请求链的迟到回调直接丢弃
+    private static var generation: Int = 0
+    /// 当前在途的 URLSessionDataTask：发起新请求前取消，避免连点时并发堆积
+    private static var activeTask: URLSessionDataTask?
+
     /// 取一条新的一言。返回 nil 表示网络失败 / 超时（由调用方改用兜底句）。
     /// 如果接口返回的 uuid 和上次显示的一样，会自动再试一次，保证每次打开都是不同的一句。
-    /// 全程使用经典 `URLSession.dataTask`（iOS 14 可用），回调固定回到主线程。
+    /// 全程使用经典 `URLSession.dataTask`（iOS 14 可用），回调固定回到主线程；仅在主线程调用。
     static func fetchQuote(excluding signature: String? = nil, completion: @escaping (HitokotoQuote?) -> Void) {
+        generation += 1
+        let gen = generation
+        activeTask?.cancel()
+        activeTask = nil
         let exclude = signature ?? lastHitokotoUUID
-        requestOnce { first in
+        requestOnce(generation: gen) { first in
+            guard gen == generation else { return }
             guard let first = first else {
                 // 第一次失败 → 再试一次；仍失败则交给兜底句
-                requestOnce { second in completion(second) }
+                requestOnce(generation: gen) { second in
+                    guard gen == generation else { return }
+                    completion(second)
+                }
                 return
             }
             if first.signature != exclude {
@@ -121,13 +139,17 @@ enum HitokotoService {
                 return
             }
             // 与上次重复 → 再取一次；第二次失败时仍用第一次
-            requestOnce { second in completion(second ?? first) }
+            requestOnce(generation: gen) { second in
+                guard gen == generation else { return }
+                completion(second ?? first)
+            }
         }
     }
 
     // MARK: - 单次请求
 
-    private static func requestOnce(_ completion: @escaping (HitokotoQuote?) -> Void) {
+    private static func requestOnce(generation gen: Int, _ completion: @escaping (HitokotoQuote?) -> Void) {
+        guard gen == generation else { completion(nil); return }
         guard var components = URLComponents(string: endpoint) else { completion(nil); return }
         // 只取诗词 / 文学类，更衬暖米纸的东方气质；长度上限保证 2–3 行内排得下
         let extraItems = [
@@ -147,9 +169,9 @@ enum HitokotoService {
         )
         request.httpMethod = "GET"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("QingLiCalendar/1.3.4 (iOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("QingLiCalendar/1.3.5 (iOS)", forHTTPHeaderField: "User-Agent")
 
-        URLSession.shared.dataTask(with: request) { data, response, error in
+        let task = URLSession.shared.dataTask(with: request) { data, response, error in
             var quote: HitokotoQuote?
             if error == nil,
                let data = data,
@@ -167,8 +189,12 @@ enum HitokotoService {
                 }
             }
             DispatchQueue.main.async {
+                // 已被更新的 fetchQuote 取代：静默丢弃，不打扰回调方
+                guard gen == generation else { return }
                 completion(quote)
             }
-        }.resume()
+        }
+        activeTask = task
+        task.resume()
     }
 }

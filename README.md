@@ -2,11 +2,11 @@
 
 极简、专注、零权限的原生 SwiftUI 中国日历 App。只做一件事：把日历看清楚。
 
-**当前版本：1.3.4 (9) · 最低系统 iOS 14.0+**（iPhone 与 iPad 通用，浅色 / 深色自适应）
+**当前版本：1.3.5 (10) · 最低系统 iOS 14.0+**（iPhone 与 iPad 通用，浅色 / 深色自适应）
 
 - **纯原生 SwiftUI**，零第三方依赖，零权限申请（不申请通知、定位、通讯录等任何权限，也不收集任何数据）
 - **今日首页（152pt 超大日号）**：
-  - **大字日号配色（v1.3.4）**：跟着法定节假日状态变色——**法定放假日（「休」）= 假日红** `holidayRed`（浅色 `#D9483B` / 深色 `#F06B5E`），**调休补班日（「班」）= 补班蓝** `makeupBlue`（浅色 `#3B6E9C` / 深色 `#73A9DC`），其余时候（普通工作日、不在法定安排内的普通周六日）保持系统主色 `.primary` 原样；小屏（高度 < 700pt）自动收到 128pt
+  - **大字日号配色（v1.3.5）**：**法定节假日与周六周日 = 假日红** `holidayRed`（浅色 `#D9483B` / 深色 `#F06B5E`），**调休补班日（「班」，即使落在周六 / 周日）= 补班蓝** `makeupBlue`（浅色 `#3B6E9C` / 深色 `#73A9DC`），**普通工作日 = 系统主色** `.primary` 原样；小屏（高度 < 700pt）自动收到 128pt
   - **左右滑动切日期（v1.3.2）**：左滑看明天、右滑看昨天，大字日号、星期 / 休班徽标、农历、节日胶囊、每日宜忌与下一个假期倒计时全部跟着 `displayedDate` 实时联动；滑离今天时左上角出现「回今天」小胶囊一键回到今天
   - **排版稳态（v1.3.4）**：大字日号用不可见「88」占位锁定行高 + 等宽数字（`Font.monospacedDigit`），个位（1–9）与两位（10–31）日号切换不上下跳动；农历下方的「年干支 + 节日 / 调休」胶囊行也有同字号占位锁定高度，节日胶囊出现或消失时下方内容不跳动
   - **每日一言**：首页上方每天打开都换一句的一言短句（公开接口 `v1.hitokoto.cn`，仅取诗词 / 文学类、≤44 字；HTTPS 直连，不进任何 ATS 例外），轻点可立即换一句；离线或超时自动轮换内置兜底诗句，永不为空
@@ -83,7 +83,7 @@ gh run download -R likeclj/QingLi -n QingLiCalendar-unsigned-ipa -D downloads
 
 ```
 QingLiCalendar/
-├── project.yml                          # XcodeGen 工程描述（iOS 14.0，Swift 5，MARKETING_VERSION 1.3.4 / build 9）
+├── project.yml                          # XcodeGen 工程描述（iOS 14.0，Swift 5，MARKETING_VERSION 1.3.5 / build 10）
 ├── .github/workflows/build-ipa.yml      # macOS 云端打包未签名 IPA
 ├── Sources/
 │   ├── QingLiCalendarApp.swift          # @main 入口
@@ -97,7 +97,7 @@ QingLiCalendar/
 │       ├── Theme.swift                  # 配色（珊瑚红 #D9483B、假日红 浅 #D9483B / 深 #F06B5E、补班蓝 浅 #3B6E9C / 深 #73A9DC、宜玉青 #2E7D5B、忌砖红 #B84336 等）
 │       ├── Haptics.swift                # 克制的原生触感反馈（light / selection，零权限）
 │       ├── ContentView.swift            # 全屏月历：单行三栏顶栏（左 今日 · 中 月份纯展示 · 右 年份选年月）+ 星期栏 + 全高周行网格 + 滑动翻月
-│       ├── TodayView.swift              # 今日首页：一言 + 超大日号（152pt，假日红 / 补班蓝）+ 农历 + 紧凑宜忌条 + 假期倒计时 + 左右滑切日期
+│       ├── TodayView.swift              # 今日首页：一言 + 超大日号（152pt，节假日与周末假日红 / 调休补班蓝）+ 农历 + 紧凑宜忌条 + 假期倒计时 + 左右滑切日期
 │       ├── DayCell.swift                # 日期格子（顶部对齐：日号 / 农历 / 纯文字胶囊标签；今日珊瑚红圆）
 │       ├── MonthPickerSheet.swift       # 年月选择弹层
 │       └── HolidayListView.swift        # 节假日列表组件（月历页已改为日期格直接标注，暂未展示）
@@ -117,10 +117,11 @@ xcodebuild -project QingLiCalendar.xcodeproj -scheme QingLiCalendar \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
 ```
 
-Bundle ID：`com.likeclj.qinglicalendar` · 显示名称：清历 · 版本 1.3.4 (9) · 最低系统 iOS 14.0
+Bundle ID：`com.likeclj.qinglicalendar` · 显示名称：清历 · 版本 1.3.5 (10) · 最低系统 iOS 14.0
 
 ## 更新记录
 
+- **v1.3.5 (10)**：首页 152pt 大字日号普通周六 / 周日也改为假日红（与法定节假日同色；调休补班日即使落在周末仍为补班蓝，普通工作日保持系统主色）；顺手审计加固：一言连点时取消上一请求避免并发堆积；节假日云端 JSON 解析严格校验日期键（拒绝非法日期），杜绝脏数据；兜底句不再裸下标；一言 / 节日同步的 `User-Agent` 升至 1.3.5
 - **v1.3.4 (9)**：首页 152pt 大字日号按法定状态着色——法定节假日红色、调休补班蓝色、其余保持原色不变（浅 / 深色两套自适应色值）；加入克制的原生轻震反馈（滑日 / 滑月 / 回今天 / 换一言 / 切页）；大字与节日胶囊行占位锁定行高 + 等宽数字，消除个位 / 两位日号与胶囊出现消失时的纵向跳动；README 同步到当前版本
 - **v1.3.3 (8)**：月历顶栏收成单行三栏——左「今日」胶囊 · 中 月份纯展示文字 · 右 年份点按选年月
 - **v1.3.2 (7)**：首页左右滑动切日期（「回今天」、宜忌 / 假期倒计时随日期联动）；最低系统降至 iOS 14.0

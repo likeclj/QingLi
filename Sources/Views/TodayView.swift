@@ -146,7 +146,7 @@ struct TodayView: View {
 
     /// 轻点可立即换一句；新句加载时淡入淡出。切日期不触发刷新。
     private func quoteBlock(compact: Bool) -> some View {
-        let displayed = quote ?? HitokotoService.fallbackQuotes[0]
+        let displayed = quote ?? HitokotoService.defaultQuote
         return ZStack {
             Button {
                 Haptics.light()
@@ -188,12 +188,12 @@ struct TodayView: View {
         let dayNumber = comps.day ?? 1
         let weekday = comps.weekday ?? 1
         let weekdayName = weekdayNames[(weekday - 1 + 7) % 7]
-        let isWeekend = weekday == 1 || weekday == 7
+        let isWeekendDay = isWeekend(date)
         let lunar = ChineseCalendarHelper.lunarDate(for: date)
         let holiday = ChineseCalendarHelper.holidayInfo(for: date)
         let festival = ChineseCalendarHelper.lunarFestival(for: date)
             ?? ChineseCalendarHelper.solarFestival(for: date)
-        let badge = badgeInfo(holiday: holiday, isWeekend: isWeekend)
+        let badge = badgeInfo(holiday: holiday, isWeekend: isWeekendDay)
         let holidayTag: String? = (holiday?.isOffDay == true) ? holiday?.name : nil
         let festivalTag: String? = festival ?? holidayTag
         let eyebrow = eyebrowInfo
@@ -456,7 +456,7 @@ struct TodayView: View {
                 .buttonStyle(PlainButtonStyle())
                 .accessibilityLabel(accessibilityText(for: period, status: status))
             } else {
-                Text("2027 年法定假期已全部结束 · 2028 年安排待公布")
+                Text(noUpcomingHolidayText)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity)
@@ -602,15 +602,28 @@ struct TodayView: View {
         return "\(comps.year ?? 0)年\(comps.month ?? 1)月"
     }
 
-    /// 首页大字日号配色（v1.3.4）：
-    /// 法定放假日（休）→ 假日红 `holidayRed`（浅 #D9483B / 深 #F06B5E）；
-    /// 调休补班日（班）→ 补班蓝 `makeupBlue`（浅 #3B6E9C / 深 #73A9DC）；
-    /// 其余（普通工作日、不在法定安排内的普通周六日）→ 系统 `.primary`，与之前完全一致。
+    /// 首页大字日号配色（v1.3.5）：
+    /// 1. 法定放假日（休）→ 假日红 `holidayRed`（浅 #D9483B / 深 #F06B5E）；
+    ///    调休补班日（班，即使落在周六 / 周日）→ 补班蓝 `makeupBlue`（浅 #3B6E9C / 深 #73A9DC）；
+    /// 2. 不在法定安排内的普通周六 / 周日 → 同样假日红 `holidayRed`（与节假日一致）；
+    /// 3. 普通工作日 → 系统主色 `.primary`。
+    /// 优先级自上而下：法定安排永远盖过「周末」判断（如周日调休补班显示补班蓝）。
     private var dayNumberColor: Color {
-        guard let holiday = ChineseCalendarHelper.holidayInfo(for: displayedDate) else {
-            return .primary
+        if let holiday = ChineseCalendarHelper.holidayInfo(for: displayedDate) {
+            return holiday.isOffDay ? .holidayRed : .makeupBlue
         }
-        return holiday.isOffDay ? .holidayRed : .makeupBlue
+        return calendar.isDateInWeekend(displayedDate) ? .holidayRed : .primary
+    }
+
+    /// 周六 / 周日判断（与 `dayNumberColor` 的周末判定同一口径：随日历 / 地区设置）
+    private func isWeekend(_ date: Date) -> Bool {
+        calendar.isDateInWeekend(date)
+    }
+
+    /// 所有已知假期都已结束时的兜底文案（年份跟随当前生效数据，不写死）
+    private var noUpcomingHolidayText: String {
+        let lastYear = ChineseCalendarHelper.holidayPeriods.map(\.year).max() ?? 2027
+        return "\(lastYear) 年法定假期已全部结束 · \(lastYear + 1) 年安排待公布"
     }
 
     /// 是否正看着真正的今天
