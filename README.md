@@ -2,7 +2,7 @@
 
 极简、专注、零权限的原生 SwiftUI 中国日历 App。只做一件事：把日历看清楚。
 
-**当前版本：1.4.0 (11) · 最低系统 iOS 14.0+**（iPhone 与 iPad 通用，浅色 / 深色自适应）
+**当前版本：1.4.1 (12) · 最低系统 iOS 14.0+**（iPhone 与 iPad 通用，浅色 / 深色自适应）
 
 - **纯原生 SwiftUI**，零第三方依赖，零权限申请（不申请通知、定位、通讯录等任何权限，也不收集任何数据）
 - **今日首页（152pt 超大日号）**：
@@ -84,7 +84,7 @@ gh run download -R likeclj/QingLi -n QingLiCalendar-unsigned-ipa -D downloads
 
 ```
 QingLiCalendar/
-├── project.yml                          # XcodeGen 工程描述（iOS 14.0，Swift 5，MARKETING_VERSION 1.4.0 / build 11；App + QingLiWidget 扩展两个 target）
+├── project.yml                          # XcodeGen 工程描述（iOS 14.0，Swift 5，MARKETING_VERSION 1.4.1 / build 12；App + QingLiWidget 扩展两个 target）
 ├── .github/workflows/build-ipa.yml      # macOS 云端打包未签名 IPA
 ├── Widget/
 │   └── QingLiWidget.swift               # 桌面小组件（WidgetKit · systemSmall）：时间线（今天 / 明天 / 后天午夜 + 下个 00:00 刷新）、当日数据、大字日号视图、iOS 17+ containerBackground 适配
@@ -120,10 +120,11 @@ xcodebuild -project QingLiCalendar.xcodeproj -scheme QingLiCalendar \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
 ```
 
-Bundle ID：`com.likeclj.qinglicalendar`（小组件扩展 `com.likeclj.qinglicalendar.widget`） · 显示名称：清历 · 版本 1.4.0 (11) · 最低系统 iOS 14.0
+Bundle ID：`com.likeclj.qinglicalendar`（小组件扩展 `com.likeclj.qinglicalendar.widget`） · 显示名称：清历 · 版本 1.4.1 (12) · 最低系统 iOS 14.0
 
 ## 更新记录
 
+- **v1.4.1 (12)**：App 图标换新——暖陶质感 3D 日历（珊瑚红顶栏 + 暖米白浮雕日历，满幅居中，1024×1024 不透明 RGB PNG）；版本号升至 1.4.1 (12)；一言 / 节假日同步 `User-Agent` 升至 `QingLiCalendar/1.4.1 (iOS)`；其余功能与 v1.4.0 一致
 - **v1.4.0 (11)**：新增桌面小组件 `清历Widget`（`com.likeclj.qinglicalendar.widget`，WidgetKit，**目前只做小号 `systemSmall`**）：暖米纸 / 深色自适应底上的 66pt 圆体大字日号（节假日与周末假日红、调休补班蓝、普通工作日主色，与首页同一口径）+ 顶行「12月 · 周六」与状态徽标（休 / 班 / 周末 / 工作日）+ 底行农历与下一个假期倒计时胶囊（元旦 6天 / 明天 / 假期中）；时间线含今天 / 明天 / 后天三个午夜条目并在 00:00 请求刷新；iOS 17+ 用 `containerBackground(for: .widget)`、iOS 14–16 退回 `.background`；共享纯 Swift 日历计算直接编入扩展，**零 App Group、零新增 entitlement、零新增权限**；主 App 自动嵌入 `PlugIns/QingLiWidget.appex`；一言 / 节假日同步 `User-Agent` 升至 1.4.0
 - **v1.3.5 (10)**：首页 152pt 大字日号普通周六 / 周日也改为假日红（与法定节假日同色；调休补班日即使落在周末仍为补班蓝，普通工作日保持系统主色）；顺手审计加固：一言连点时取消上一请求避免并发堆积；节假日云端 JSON 解析严格校验日期键（拒绝非法日期），杜绝脏数据；兜底句不再裸下标；一言 / 节日同步的 `User-Agent` 升至 1.3.5
 - **v1.3.4 (9)**：首页 152pt 大字日号按法定状态着色——法定节假日红色、调休补班蓝色、其余保持原色不变（浅 / 深色两套自适应色值）；加入克制的原生轻震反馈（滑日 / 滑月 / 回今天 / 换一言 / 切页）；大字与节日胶囊行占位锁定行高 + 等宽数字，消除个位 / 两位日号与胶囊出现消失时的纵向跳动；README 同步到当前版本
