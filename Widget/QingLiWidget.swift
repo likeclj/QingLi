@@ -260,7 +260,7 @@ struct QingLiTodayWidget: Widget {
         StaticConfiguration(kind: kind, provider: QingLiTimelineProvider()) { entry in
             QingLiWidgetEntryView(entry: entry)
         }
-        .configurationDisplayName("清历 · 今日")
+        .configurationDisplayName("今朝 · 今日")
         .description("大字今天，附农历与下一个假期倒计时。")
         .supportedFamilies([.systemSmall])
     }
